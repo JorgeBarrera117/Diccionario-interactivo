@@ -1,0 +1,231 @@
+import { useState } from 'react';
+import { ArrowLeftRight } from 'lucide-react';
+import { useAppStore } from '@/store/useAppStore';
+import { formatResultNumber } from '@/lib/mathFormat';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { KatexMath } from '@/components/ui/katex-math';
+import { cn } from '@/lib/utils';
+
+interface UnitDef {
+  id: string;
+  label: string;
+  tex: string;
+  toBase: (v: number) => number;
+  fromBase: (v: number) => number;
+}
+
+interface UnitCategory {
+  id: string;
+  label: string;
+  units: UnitDef[];
+}
+
+const linear = (factor: number) => ({
+  toBase: (v: number) => v * factor,
+  fromBase: (v: number) => v / factor,
+});
+
+const UNIT_CATEGORIES: UnitCategory[] = [
+  {
+    id: 'speed',
+    label: 'Velocidad',
+    units: [
+      { id: 'ms', label: 'Metros / seg', tex: '\\text{m/s}', ...linear(1) },
+      { id: 'kmh', label: 'Kilómetros / hora', tex: '\\text{km/h}', ...linear(1 / 3.6) },
+      { id: 'mph', label: 'Millas / hora', tex: '\\text{mph}', ...linear(0.44704) },
+      { id: 'kn', label: 'Nudos', tex: '\\text{kn}', ...linear(0.514444) },
+    ],
+  },
+  {
+    id: 'length',
+    label: 'Longitud',
+    units: [
+      { id: 'm', label: 'Metros', tex: '\\text{m}', ...linear(1) },
+      { id: 'km', label: 'Kilómetros', tex: '\\text{km}', ...linear(1000) },
+      { id: 'cm', label: 'Centímetros', tex: '\\text{cm}', ...linear(0.01) },
+      { id: 'mm', label: 'Milímetros', tex: '\\text{mm}', ...linear(0.001) },
+      { id: 'mi', label: 'Millas', tex: '\\text{mi}', ...linear(1609.344) },
+      { id: 'ft', label: 'Pies', tex: '\\text{ft}', ...linear(0.3048) },
+    ],
+  },
+  {
+    id: 'mass',
+    label: 'Masa',
+    units: [
+      { id: 'kg', label: 'Kilogramos', tex: '\\text{kg}', ...linear(1) },
+      { id: 'g', label: 'Gramos', tex: '\\text{g}', ...linear(0.001) },
+      { id: 'mg', label: 'Miligramos', tex: '\\text{mg}', ...linear(1e-6) },
+      { id: 'lb', label: 'Libras', tex: '\\text{lb}', ...linear(0.45359237) },
+      { id: 't', label: 'Toneladas', tex: '\\text{t}', ...linear(1000) },
+    ],
+  },
+  {
+    id: 'energy',
+    label: 'Energía',
+    units: [
+      { id: 'J', label: 'Joules', tex: '\\text{J}', ...linear(1) },
+      { id: 'kJ', label: 'Kilojoules', tex: '\\text{kJ}', ...linear(1000) },
+      { id: 'cal', label: 'Calorías', tex: '\\text{cal}', ...linear(4.184) },
+      { id: 'kcal', label: 'Kilocalorías', tex: '\\text{kcal}', ...linear(4184) },
+      { id: 'eV', label: 'Electronvoltios', tex: '\\text{eV}', ...linear(1.602176634e-19) },
+      { id: 'kWh', label: 'Kilowatt-hora', tex: '\\text{kWh}', ...linear(3.6e6) },
+    ],
+  },
+  {
+    id: 'pressure',
+    label: 'Presión',
+    units: [
+      { id: 'Pa', label: 'Pascales', tex: '\\text{Pa}', ...linear(1) },
+      { id: 'kPa', label: 'Kilopascales', tex: '\\text{kPa}', ...linear(1000) },
+      { id: 'atm', label: 'Atmósferas', tex: '\\text{atm}', ...linear(101325) },
+      { id: 'bar', label: 'Bar', tex: '\\text{bar}', ...linear(100000) },
+      { id: 'mmHg', label: 'mmHg (Torr)', tex: '\\text{mmHg}', ...linear(133.322368) },
+    ],
+  },
+  {
+    id: 'temp',
+    label: 'Temperatura',
+    units: [
+      { id: 'C', label: 'Celsius', tex: '^\\circ\\text{C}', toBase: (v) => v + 273.15, fromBase: (v) => v - 273.15 },
+      { id: 'K', label: 'Kelvin', tex: '\\text{K}', toBase: (v) => v, fromBase: (v) => v },
+      { id: 'F', label: 'Fahrenheit', tex: '^\\circ\\text{F}', toBase: (v) => ((v - 32) * 5) / 9 + 273.15, fromBase: (v) => ((v - 273.15) * 9) / 5 + 32 },
+    ],
+  },
+];
+
+export function UnitConverterTab() {
+  const { decimalPlaces, scientificNotation } = useAppStore((s) => s.settings);
+  const [catId, setCatId] = useState('speed');
+  const category = UNIT_CATEGORIES.find((c) => c.id === catId) ?? UNIT_CATEGORIES[0];
+
+  const [fromId, setFromId] = useState(category.units[1].id);
+  const [toId, setToId] = useState(category.units[0].id);
+  const [valStr, setValStr] = useState('100');
+
+  const switchCategory = (nextId: string) => {
+    const nextCat = UNIT_CATEGORIES.find((c) => c.id === nextId) ?? UNIT_CATEGORIES[0];
+    setCatId(nextId);
+    setFromId(nextCat.units[0].id);
+    setToId(nextCat.units[1]?.id ?? nextCat.units[0].id);
+    setValStr('1');
+  };
+
+  const fromUnit = category.units.find((u) => u.id === fromId) ?? category.units[0];
+  const toUnit = category.units.find((u) => u.id === toId) ?? category.units[0];
+  const num = parseFloat(valStr);
+  const valid = Number.isFinite(num);
+  const baseVal = valid ? fromUnit.toBase(num) : 0;
+  const converted = valid ? toUnit.fromBase(baseVal) : 0;
+
+  return (
+    <div className="space-y-5">
+      <Card>
+        <CardContent className="space-y-4 p-4 sm:p-5">
+          <div className="flex flex-wrap gap-1.5">
+            {UNIT_CATEGORIES.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => switchCategory(c.id)}
+                className={cn(
+                  'rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer',
+                  catId === c.id
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                )}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid items-end gap-3 sm:grid-cols-11">
+            <div className="space-y-1 sm:col-span-3">
+              <label className="text-xs font-medium text-muted-foreground">Valor</label>
+              <Input
+                type="number"
+                step="any"
+                value={valStr}
+                onChange={(e) => setValStr(e.target.value)}
+                className="font-mono"
+              />
+            </div>
+
+            <div className="space-y-1 sm:col-span-3">
+              <label className="text-xs font-medium text-muted-foreground">De</label>
+              <select
+                value={fromUnit.id}
+                onChange={(e) => setFromId(e.target.value)}
+                className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground cursor-pointer"
+              >
+                {category.units.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.label} ({u.id})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex justify-center sm:col-span-1">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => {
+                  setFromId(toUnit.id);
+                  setToId(fromUnit.id);
+                }}
+                aria-label="Intercambiar unidades"
+              >
+                <ArrowLeftRight className="h-4 w-4" />
+              </Button>
+            </div>
+
+            <div className="space-y-1 sm:col-span-4">
+              <label className="text-xs font-medium text-muted-foreground">A</label>
+              <select
+                value={toUnit.id}
+                onChange={(e) => setToId(e.target.value)}
+                className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground cursor-pointer"
+              >
+                {category.units.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.label} ({u.id})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {valid && (
+            <div className="rounded-xl border border-primary/25 bg-accent/40 p-4 text-center text-primary">
+              <KatexMath
+                tex={`${num}\\,${fromUnit.tex} = ${formatResultNumber(converted, decimalPlaces, scientificNotation)}\\,${toUnit.tex}`}
+                display
+                className="text-xl font-semibold"
+              />
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {valid && (
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          {category.units.map((u) => (
+            <Card key={u.id}>
+              <CardContent className="flex items-center justify-between gap-2 p-3.5">
+                <span className="text-xs font-medium text-muted-foreground">{u.label}</span>
+                <span className="text-sm font-semibold text-foreground">
+                  <KatexMath
+                    tex={`${formatResultNumber(u.fromBase(baseVal), decimalPlaces, scientificNotation)}\\,${u.tex}`}
+                  />
+                </span>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

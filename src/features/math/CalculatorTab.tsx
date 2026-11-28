@@ -1,0 +1,255 @@
+import { useState } from 'react';
+import * as math from 'mathjs';
+import {
+  Clock,
+  Lightbulb,
+  MoreVertical,
+  ChevronDown,
+  Trash2,
+  Compass,
+  Sparkles,
+} from 'lucide-react';
+import { useAppStore } from '@/store/useAppStore';
+import { formatResultNumber, latexToAsciiMath } from '@/lib/mathFormat';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { KatexMath } from '@/components/ui/katex-math';
+import { MathFormulaInput } from '@/components/ui/math-formula-input';
+import {
+  ActionMenu,
+  ActionMenuItem,
+  ContentModal,
+} from '@/components/ui/disclosure';
+
+const QUICK_CALC_EXAMPLES = [
+  { latex: '\\sqrt{144} + 2^{5}', label: 'Raíz y potencia' },
+  { latex: '\\frac{3}{4} + \\frac{5}{8}', label: 'Suma de fracciones' },
+  { latex: '\\sin\\left(\\frac{\\pi}{6}\\right) + \\cos\\left(0\\right)', label: 'Trigonometría' },
+  { latex: '\\sqrt[3]{27} \\times 10^{2}', label: 'Raíz cúbica y 10ⁿ' },
+  { latex: '\\log_{10}\\left(100\\right) + \\ln\\left(e\\right)', label: 'Logaritmos' },
+];
+
+interface CalcHistoryEntry {
+  latex: string;
+  resultTex: string;
+}
+
+export function CalculatorTab() {
+  const { decimalPlaces, angleUnit, scientificNotation } = useAppStore(
+    (s) => s.settings
+  );
+  const updateSettings = useAppStore((s) => s.updateSettings);
+
+  const [latex, setLatex] = useState('\\sqrt{144} + 2^{5}');
+  const [resultTex, setResultTex] = useState('44');
+  const [error, setError] = useState<string | null>(null);
+  const [history, setHistory] = useState<CalcHistoryEntry[]>([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
+
+  const evaluateLatex = (rawLatex: string) => {
+    const ascii = latexToAsciiMath(rawLatex);
+    if (!ascii) return;
+
+    try {
+      const scope =
+        angleUnit === 'deg'
+          ? {
+              sin: (x: number) => Math.sin((x * Math.PI) / 180),
+              cos: (x: number) => Math.cos((x * Math.PI) / 180),
+              tan: (x: number) => Math.tan((x * Math.PI) / 180),
+            }
+          : {};
+      const val = math.evaluate(ascii, scope);
+      const formattedTex =
+        typeof val === 'number'
+          ? formatResultNumber(val, decimalPlaces, scientificNotation)
+          : math.format(val, { precision: decimalPlaces + 2 });
+
+      setResultTex(formattedTex);
+      setError(null);
+      setHistory((prev) =>
+        [{ latex: rawLatex, resultTex: formattedTex }, ...prev].slice(0, 20)
+      );
+    } catch {
+      setError('Expresión incompleta o inválida');
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-4">
+      <Card>
+        <CardContent className="space-y-4 p-4 sm:p-6">
+          {/* Compact Top Action Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="rounded-lg bg-muted/60 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {angleUnit === 'deg' ? 'DEG (°)' : 'RAD'} · {decimalPlaces} dec.
+            </span>
+
+            <div className="flex items-center gap-1.5">
+              <ActionMenu
+                align="right"
+                widthClass="w-68"
+                triggerLabel="Ejemplos de calculadora"
+                trigger={
+                  <span className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground cursor-pointer">
+                    <Lightbulb className="h-3.5 w-3.5 text-primary" />
+                    Ejemplos
+                    <ChevronDown className="h-3 w-3" />
+                  </span>
+                }
+              >
+                {(close) => (
+                  <div className="space-y-0.5">
+                    {QUICK_CALC_EXAMPLES.map((ex) => (
+                      <ActionMenuItem
+                        key={ex.latex}
+                        label={<KatexMath tex={ex.latex} />}
+                        hint={ex.label}
+                        onClick={() => {
+                          setLatex(ex.latex);
+                          evaluateLatex(ex.latex);
+                          close();
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+              </ActionMenu>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setHistoryOpen(true)}
+                className="h-8 gap-1.5 rounded-xl text-xs"
+              >
+                <Clock className="h-3.5 w-3.5 text-primary" />
+                Historial
+                {history.length > 0 && (
+                  <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">
+                    {history.length}
+                  </Badge>
+                )}
+              </Button>
+
+              <ActionMenu
+                align="right"
+                widthClass="w-56"
+                triggerLabel="Opciones de cálculo"
+                trigger={
+                  <Button variant="outline" size="icon" className="h-8 w-8 rounded-xl" title="Opciones">
+                    <MoreVertical className="h-4 w-4" />
+                  </Button>
+                }
+              >
+                {(close) => (
+                  <div className="space-y-0.5">
+                    <ActionMenuItem
+                      icon={<Compass className="h-3.5 w-3.5 text-primary" />}
+                      label={`Cambiar a ${angleUnit === 'rad' ? 'Grados (DEG)' : 'Radianes (RAD)'}`}
+                      onClick={() => {
+                        updateSettings({ angleUnit: angleUnit === 'rad' ? 'deg' : 'rad' });
+                        close();
+                      }}
+                    />
+                    <ActionMenuItem
+                      icon={<Sparkles className="h-3.5 w-3.5 text-primary" />}
+                      label={
+                        scientificNotation
+                          ? 'Desactivar notación científica'
+                          : 'Activar notación científica'
+                      }
+                      onClick={() => {
+                        updateSettings({ scientificNotation: !scientificNotation });
+                        close();
+                      }}
+                    />
+                  </div>
+                )}
+              </ActionMenu>
+            </div>
+          </div>
+
+          {/* Typing First: 2D Photomath Formula Editor */}
+          <MathFormulaInput
+            value={latex}
+            onChange={(next) => {
+              setLatex(next);
+              setError(null);
+            }}
+            onSubmit={() => evaluateLatex(latex)}
+            submitLabel="Calcular ="
+            preset="calc"
+            placeholder="Escribe una expresión..."
+          />
+
+          {/* Clean Result Display */}
+          <div className="rounded-2xl border border-primary/25 bg-accent/40 px-5 py-4">
+            <div className="flex min-h-11 items-center justify-end overflow-x-auto">
+              {error ? (
+                <span className="text-sm font-medium text-red-500">{error}</span>
+              ) : (
+                <KatexMath
+                  tex={`= ${resultTex}`}
+                  className="text-2xl font-semibold text-primary sm:text-3xl"
+                />
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* KaTeX Calculation History Modal */}
+      <ContentModal
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        title="Historial en KaTeX"
+        subtitle="Pulsa cualquier cálculo para volver a editarlo"
+        icon={<Clock className="h-4 w-4" />}
+        maxWidthClass="max-w-lg"
+        headerActions={
+          history.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setHistory([])}
+              className="h-8 gap-1 text-xs text-muted-foreground hover:text-red-500"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Limpiar
+            </Button>
+          )
+        }
+      >
+        {history.length === 0 ? (
+          <p className="py-10 text-center text-sm text-muted-foreground">
+            Aún no hay operaciones registradas en esta sesión.
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {history.map((item, idx) => (
+              <li key={`${item.latex}-${idx}`}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLatex(item.latex);
+                    setResultTex(item.resultTex);
+                    setHistoryOpen(false);
+                  }}
+                  className="w-full rounded-xl border border-border bg-muted/30 px-4 py-3 text-right transition-colors hover:border-primary/40 hover:bg-muted cursor-pointer"
+                >
+                  <div className="overflow-x-auto text-xs text-muted-foreground">
+                    <KatexMath tex={item.latex} />
+                  </div>
+                  <div className="mt-1 text-base font-semibold text-primary">
+                    <KatexMath tex={`= ${item.resultTex}`} />
+                  </div>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </ContentModal>
+    </div>
+  );
+}

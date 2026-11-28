@@ -1,10 +1,13 @@
+FROM node:22-alpine AS builder
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY . .
+RUN npm run build
+
 FROM nginx:alpine
-
-# Copiar todos los archivos estáticos al directorio que sirve Nginx por defecto
-COPY . /usr/share/nginx/html
-
-# Exponer el puerto 80
+COPY --from=builder /app/dist /usr/share/nginx/html
 EXPOSE 80
-
-# Iniciar Nginx
 CMD ["nginx", "-g", "daemon off;"]
