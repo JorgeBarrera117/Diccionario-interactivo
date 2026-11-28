@@ -5,6 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath, URL } from 'node:url';
 
 export default defineConfig({
+  base: './',
   plugins: [
     react(),
     tailwindcss(),
@@ -20,16 +21,17 @@ export default defineConfig({
         background_color: '#0d0f12',
         display: 'standalone',
         lang: 'es',
-        start_url: '/',
+        start_url: '.',
+        scope: '.',
         icons: [
           {
-            src: '/logo.png',
+            src: 'logo.png',
             sizes: '192x192',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: '/logo.png',
+            src: 'logo.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any maskable',

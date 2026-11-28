@@ -116,7 +116,7 @@ export function SidebarRail() {
           title="SolverX"
         >
           <img
-            src="/logo.png"
+            src={`${import.meta.env.BASE_URL}logo.png`}
             alt="SolverX"
             className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-border"
           />
@@ -263,7 +263,7 @@ export function Navbar() {
           onClick={() => setActiveSection('dictionary')}
           className="flex items-center gap-2 md:hidden cursor-pointer"
         >
-          <img src="/logo.png" alt="SolverX" className="h-7 w-7 rounded-md" />
+          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="SolverX" className="h-7 w-7 rounded-md" />
           <span className="text-base font-bold tracking-tight text-foreground">
             Solver<span className="text-primary">X</span>
           </span>
