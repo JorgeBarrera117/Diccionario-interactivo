@@ -1,7 +1,6 @@
 export type AppSection =
   | 'dictionary'
   | 'translate'
-  | 'favorites'
   | 'math'
   | 'physics'
   | 'chemistry'

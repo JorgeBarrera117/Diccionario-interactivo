@@ -14,11 +14,6 @@ const TranslateView = lazy(() =>
     default: m.TranslateView,
   }))
 );
-const FavoritesView = lazy(() =>
-  import('@/features/favorites/FavoritesView').then((m) => ({
-    default: m.FavoritesView,
-  }))
-);
 const MathView = lazy(() =>
   import('@/features/math/MathView').then((m) => ({ default: m.MathView }))
 );
@@ -79,7 +74,6 @@ export function App() {
           <Suspense fallback={<SectionFallback />}>
             {activeSection === 'dictionary' && <DictionaryView />}
             {activeSection === 'translate' && <TranslateView />}
-            {activeSection === 'favorites' && <FavoritesView />}
             {activeSection === 'math' && <MathView />}
             {activeSection === 'physics' && <PhysicsView />}
             {activeSection === 'chemistry' && <ChemistryView />}

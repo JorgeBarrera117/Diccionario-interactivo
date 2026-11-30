@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   ArrowLeftRight,
   Copy,
@@ -11,7 +11,7 @@ import {
   Trash2,
   MoreVertical,
   ChevronDown,
-  Bookmark,
+  Search,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { LANGUAGES } from '@/services/dictionary';
@@ -20,6 +20,7 @@ import { speakText } from '@/lib/speech';
 import { useAppStore } from '@/store/useAppStore';
 import type { LanguageCode } from '@/types';
 import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -47,6 +48,7 @@ export function TranslateView() {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [savedOpen, setSavedOpen] = useState(false);
+  const [savedFilter, setSavedFilter] = useState('');
 
   const savedTranslations = useAppStore((s) => s.savedTranslations);
   const toggleSavedTranslation = useAppStore((s) => s.toggleSavedTranslation);
@@ -54,6 +56,16 @@ export function TranslateView() {
   const requestedTranslation = useAppStore((s) => s.requestedTranslation);
   const clearRequestedTranslation = useAppStore((s) => s.clearRequestedTranslation);
   const speechRate = useAppStore((s) => s.settings.speechRate);
+
+  const filteredSaved = useMemo(() => {
+    const q = savedFilter.trim().toLowerCase();
+    if (!q) return savedTranslations;
+    return savedTranslations.filter(
+      (t) =>
+        t.sourceText.toLowerCase().includes(q) ||
+        t.translatedText.toLowerCase().includes(q)
+    );
+  }, [savedTranslations, savedFilter]);
 
   useEffect(() => {
     if (requestedTranslation?.text) {
@@ -181,8 +193,15 @@ export function TranslateView() {
           onClick={() => setSavedOpen(true)}
           className="h-8 gap-1.5 rounded-xl text-xs"
         >
-          <Bookmark className="h-3.5 w-3.5 text-primary" />
-          Guardadas
+          <Star
+            className={cn(
+              'h-3.5 w-3.5',
+              savedTranslations.length > 0
+                ? 'fill-amber-400 text-amber-500'
+                : 'text-primary'
+            )}
+          />
+          Favoritos
           {savedTranslations.length > 0 && (
             <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">
               {savedTranslations.length}
@@ -429,21 +448,49 @@ export function TranslateView() {
         </div>
       </Card>
 
-      {/* Saved Translations Modal */}
+      {/* Saved Translations Favorites Modal */}
       <ContentModal
         open={savedOpen}
         onClose={() => setSavedOpen(false)}
-        title="Traducciones guardadas"
-        subtitle={`${savedTranslations.length} ${savedTranslations.length === 1 ? 'elemento' : 'elementos'}`}
-        icon={<Bookmark className="h-4 w-4" />}
+        title="Traducciones favoritas"
+        subtitle={`${savedTranslations.length} ${savedTranslations.length === 1 ? 'traducción guardada' : 'traducciones guardadas'}`}
+        icon={<Star className="h-4 w-4 fill-amber-400 text-amber-500" />}
       >
         {savedTranslations.length === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">
-            Aún no tienes traducciones guardadas. Pulsa la estrella en cualquier resultado para guardarlo aquí.
+            Aún no tienes traducciones favoritas. Pulsa la estrella en cualquier resultado para guardarlo aquí.
           </p>
         ) : (
-          <div className="space-y-2.5">
-            {savedTranslations.map((item) => (
+          <div className="space-y-3">
+            {savedTranslations.length > 2 && (
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={savedFilter}
+                  onChange={(e) => setSavedFilter(e.target.value)}
+                  placeholder="Filtrar traducciones guardadas..."
+                  className="pl-9 pr-9"
+                />
+                {savedFilter && (
+                  <button
+                    type="button"
+                    onClick={() => setSavedFilter('')}
+                    aria-label="Limpiar filtro"
+                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {filteredSaved.length === 0 ? (
+              <p className="py-6 text-center text-xs text-muted-foreground">
+                No hay traducciones que coincidan con “{savedFilter}”.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {filteredSaved.map((item) => (
               <div
                 key={item.id}
                 className="flex items-start justify-between gap-3 rounded-xl border border-border bg-muted/20 p-3.5 transition-colors hover:border-primary/40"
@@ -497,6 +544,8 @@ export function TranslateView() {
                 </div>
               </div>
             ))}
+              </div>
+            )}
           </div>
         )}
       </ContentModal>

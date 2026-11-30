@@ -13,7 +13,7 @@ export function MobileNav() {
       aria-label="Navegación móvil"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
     >
-      <div className="mx-auto grid max-w-lg grid-cols-6 px-1 py-1.5">
+      <div className="mx-auto grid max-w-lg grid-cols-5 px-1 py-1.5">
         {MOBILE_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = activeSection === item.id;

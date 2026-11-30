@@ -40,7 +40,7 @@ export function SidebarDrawer() {
       >
         <div className="flex h-14 items-center justify-between border-b border-border px-4">
           <div className="flex items-center gap-2">
-            <img src="/logo.png" alt="SolverX" className="h-6 w-6 rounded-md" />
+            <img src={`${import.meta.env.BASE_URL}logo.png`} alt="SolverX" className="h-6 w-6 rounded-md" />
             <span className="font-bold tracking-tight text-foreground">
               Solver<span className="text-primary">X</span>
             </span>

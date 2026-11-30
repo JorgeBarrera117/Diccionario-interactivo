@@ -1,7 +1,6 @@
 import {
   BookOpen,
   Languages,
-  Heart,
   Calculator,
   Atom,
   FlaskConical,
@@ -41,17 +40,9 @@ export const NAV_ITEMS: NavItemDef[] = [
     id: 'translate',
     label: 'Traductor',
     shortLabel: 'Traducir',
-    subtitle: 'Traducción instantánea, voz y frases académicas guardadas',
+    subtitle: 'Traducción instantánea, voz y frases favoritas',
     group: 'language',
     icon: Languages,
-  },
-  {
-    id: 'favorites',
-    label: 'Favoritos',
-    shortLabel: 'Favoritos',
-    subtitle: 'Vocabulario guardado, traducciones y tarjetas de estudio',
-    group: 'language',
-    icon: Heart,
   },
   {
     id: 'math',
@@ -100,7 +91,6 @@ export function SidebarRail() {
   const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
   const theme = useAppStore((s) => s.theme);
   const toggleTheme = useAppStore((s) => s.toggleTheme);
-  const favoritesCount = useAppStore((s) => s.favorites.length);
   const historyCount = useAppStore((s) => s.history.length);
 
   const groups: NavItemDef['group'][] = ['language', 'stem', 'system'];
@@ -189,11 +179,6 @@ export function SidebarRail() {
                       <span className="max-w-full truncate px-0.5 xl:hidden">{item.shortLabel}</span>
                       <span className="hidden xl:inline">{item.label}</span>
                     </span>
-                    {item.id === 'favorites' && favoritesCount > 0 && (
-                      <span className="hidden rounded-full bg-accent px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent-foreground xl:inline">
-                        {favoritesCount}
-                      </span>
-                    )}
                   </button>
                 );
               })}

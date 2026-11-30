@@ -67,6 +67,42 @@ export default defineConfig({
             },
           },
           {
+            urlPattern: /^https:\/\/es\.wiktionary\.org\/w\/api\.php.*/i,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'wiktionary-es-cache',
+              expiration: {
+                maxEntries: 300,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /^https:\/\/en\.wiktionary\.org\/api\/rest_v1\/page\/definition\/.*/i,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'wiktionary-rest-cache',
+              expiration: {
+                maxEntries: 250,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /^https:\/\/api\.mymemory\.translated\.net\/get.*/i,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'translate-api-cache',
+              expiration: {
+                maxEntries: 150,
+                maxAgeSeconds: 60 * 60 * 24 * 14,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
             urlPattern: /^https:\/\/[a-z]{2}\.wikipedia\.org\/w\/api\.php.*/i,
             handler: 'StaleWhileRevalidate',
             options: {
