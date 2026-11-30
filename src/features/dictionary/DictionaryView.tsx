@@ -15,6 +15,7 @@ import {
   Copy,
   Lightbulb,
   BookOpen,
+  ChevronDown,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppStore } from '@/store/useAppStore';
@@ -272,7 +273,7 @@ export function DictionaryView() {
   return (
     <div className="animate-section-in mx-auto max-w-3xl space-y-5">
       {/* Primary Typing Hero: Search Bar */}
-      <div ref={containerRef} className="relative space-y-3">
+      <div ref={containerRef} className="space-y-3">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -282,85 +283,130 @@ export function DictionaryView() {
               void runSearch(query);
             }
           }}
-          className="flex flex-col gap-2 sm:flex-row"
+          className="flex flex-col gap-2 sm:flex-row sm:items-stretch"
         >
-          <div className="relative sm:w-38">
-            <select
-              aria-label="Idioma del diccionario"
-              value={language}
-              onChange={(e) => {
-                const next = e.target.value as LanguageCode;
-                setLanguage(next);
-                setEntry(null);
-                setError(null);
-              }}
-              style={{ WebkitAppearance: 'none', MozAppearance: 'none', appearance: 'none' }}
-              className="h-11 w-full appearance-none rounded-2xl border border-border bg-card pr-8 pl-3.5 text-sm font-medium text-foreground shadow-2xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 cursor-pointer sm:h-14"
-            >
-              {LANGUAGES.map((l) => (
-                <option key={l.code} value={l.code}>
-                  {l.short} · {l.native}
-                </option>
-              ))}
-            </select>
-            <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground">
-              ▾
-            </span>
-          </div>
+          {/* Custom Cross-Platform Language Selector (zero OS select glitches) */}
+          <ActionMenu
+            align="left"
+            widthClass="w-52"
+            className="w-full sm:w-42 shrink-0"
+            triggerLabel="Idioma del diccionario"
+            trigger={
+              <span className="flex h-11 w-full items-center justify-between gap-2 rounded-2xl border border-border bg-card px-3.5 text-sm font-medium text-foreground shadow-2xs transition-colors hover:border-primary/40 sm:h-14">
+                <span className="truncate">
+                  <span className="font-mono text-xs font-semibold text-primary">
+                    {currentLangObj.short}
+                  </span>{' '}
+                  · {currentLangObj.native}
+                </span>
+                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+              </span>
+            }
+          >
+            {(close) => (
+              <div className="space-y-0.5">
+                {LANGUAGES.map((l) => (
+                  <ActionMenuItem
+                    key={l.code}
+                    label={`${l.short} · ${l.native}`}
+                    hint={l.name}
+                    active={l.code === language}
+                    onClick={() => {
+                      setLanguage(l.code);
+                      setEntry(null);
+                      setError(null);
+                      close();
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+          </ActionMenu>
 
-          <div className="relative flex h-14 flex-1 items-center rounded-2xl border border-border bg-card px-4 shadow-2xs transition-all focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25">
-            <Search className="h-4.5 w-4.5 shrink-0 text-muted-foreground" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => handleInputChange(e.target.value)}
-              onFocus={() => suggestions.length > 0 && setShowDropdown(true)}
-              onKeyDown={(e) => {
-                if (!showDropdown || suggestions.length === 0) return;
-                if (e.key === 'ArrowDown') {
-                  e.preventDefault();
-                  setSelectedIdx((prev) => Math.min(prev + 1, suggestions.length - 1));
-                } else if (e.key === 'ArrowUp') {
-                  e.preventDefault();
-                  setSelectedIdx((prev) => Math.max(prev - 1, -1));
-                } else if (e.key === 'Escape') {
-                  setShowDropdown(false);
-                }
-              }}
-              placeholder={PLACEHOLDERS[language]}
-              autoComplete="off"
-              className="h-full flex-1 bg-transparent px-3 text-base text-foreground placeholder:text-muted-foreground focus:outline-none"
-            />
+          <div className="relative min-w-0 flex-1">
+            <div className="flex h-12 w-full items-center rounded-2xl border border-border bg-card px-3 shadow-2xs transition-all focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25 sm:h-14 sm:px-4">
+              <Search className="h-4 w-4 shrink-0 text-muted-foreground sm:h-4.5 sm:w-4.5" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => handleInputChange(e.target.value)}
+                onFocus={() => suggestions.length > 0 && setShowDropdown(true)}
+                onKeyDown={(e) => {
+                  if (!showDropdown || suggestions.length === 0) return;
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    setSelectedIdx((prev) => Math.min(prev + 1, suggestions.length - 1));
+                  } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    setSelectedIdx((prev) => Math.max(prev - 1, -1));
+                  } else if (e.key === 'Escape') {
+                    setShowDropdown(false);
+                  }
+                }}
+                placeholder={PLACEHOLDERS[language]}
+                autoComplete="off"
+                className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none sm:px-3 sm:text-base"
+              />
 
-            {query && (
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => handleInputChange('')}
+                  aria-label="Limpiar búsqueda"
+                  className="shrink-0 rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+
               <button
                 type="button"
-                onClick={() => handleInputChange('')}
-                aria-label="Limpiar búsqueda"
-                className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+                onClick={handleVoiceToggle}
+                aria-label="Buscar por voz"
+                title="Buscar por voz"
+                className={cn(
+                  'ml-0.5 shrink-0 rounded-xl p-2 transition-colors cursor-pointer sm:ml-1',
+                  listening
+                    ? 'animate-pulse bg-red-500/15 text-red-600 dark:text-red-400'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                )}
               >
-                <X className="h-4 w-4" />
+                {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
               </button>
+
+              <Button type="submit" size="sm" className="ml-1 shrink-0 rounded-xl px-3 sm:ml-1.5 sm:px-4">
+                Buscar
+              </Button>
+            </div>
+
+            {/* Autocomplete Dropdown anchored directly under search input */}
+            {showDropdown && suggestions.length > 0 && (
+              <ul
+                role="listbox"
+                className="absolute top-full right-0 left-0 z-30 mt-1.5 max-h-64 overflow-y-auto rounded-2xl border border-border bg-card p-1.5 shadow-xl"
+              >
+                {suggestions.map((word, idx) => (
+                  <li key={word}>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        void runSearch(word);
+                      }}
+                      className={cn(
+                        'flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition-colors cursor-pointer',
+                        idx === selectedIdx
+                          ? 'bg-accent text-accent-foreground font-medium'
+                          : 'text-foreground hover:bg-muted'
+                      )}
+                    >
+                      <span className="truncate">{word}</span>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
-
-            <button
-              type="button"
-              onClick={handleVoiceToggle}
-              aria-label="Buscar por voz"
-              title="Buscar por voz"
-              className={cn(
-                'ml-1 rounded-xl p-2 transition-colors cursor-pointer',
-                listening
-                  ? 'animate-pulse bg-red-500/15 text-red-600 dark:text-red-400'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-              )}
-            >
-              {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-            </button>
-
-            <Button type="submit" size="sm" className="ml-1.5 hidden rounded-xl px-4 sm:inline-flex">
-              Buscar
-            </Button>
           </div>
         </form>
 
@@ -410,34 +456,6 @@ export function DictionaryView() {
           </ActionMenu>
         </div>
 
-        {/* Autocomplete Dropdown */}
-        {showDropdown && suggestions.length > 0 && (
-          <ul
-            role="listbox"
-            className="absolute top-15 right-0 left-0 z-30 max-h-64 overflow-y-auto rounded-2xl border border-border bg-card p-1.5 shadow-xl sm:left-40"
-          >
-            {suggestions.map((word, idx) => (
-              <li key={word}>
-                <button
-                  type="button"
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    void runSearch(word);
-                  }}
-                  className={cn(
-                    'flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition-colors cursor-pointer',
-                    idx === selectedIdx
-                      ? 'bg-accent text-accent-foreground font-medium'
-                      : 'text-foreground hover:bg-muted'
-                  )}
-                >
-                  <span>{word}</span>
-                  <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
 
       {/* Loading State */}

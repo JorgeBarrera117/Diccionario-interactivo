@@ -29,7 +29,7 @@ export function ConstantsTab() {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-5xl space-y-4">
       <div className="relative max-w-md">
         <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -42,7 +42,7 @@ export function ConstantsTab() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {filtered.map((c) => (
-          <Card key={c.name} className="transition-colors hover:border-primary/40">
+          <Card key={c.name} className="min-w-0 transition-colors hover:border-primary/40">
             <CardContent className="flex h-full flex-col justify-between gap-2.5 p-4">
               <div className="flex items-start justify-between gap-2">
                 <span className="text-xs font-semibold text-foreground">{c.name}</span>

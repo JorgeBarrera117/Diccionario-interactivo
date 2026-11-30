@@ -98,7 +98,7 @@ export function SolutionsTab() {
               type="button"
               onClick={() => setTool(item.id)}
               className={cn(
-                'flex flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-2 text-xs font-medium transition-all cursor-pointer',
+                'flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-2 text-[11px] font-medium transition-all sm:px-2 sm:text-xs cursor-pointer',
                 active
                   ? 'bg-card text-foreground shadow-2xs ring-1 ring-border'
                   : 'text-muted-foreground hover:text-foreground'

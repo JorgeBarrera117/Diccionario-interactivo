@@ -223,8 +223,8 @@ export function MathFormulaInput({
     <div className={cn('space-y-3', className)}>
       {/* 2D Visual MathLive Editor Box */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
-        <div className="relative flex min-h-14 flex-1 items-center rounded-2xl border border-border bg-card shadow-2xs transition-all focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25">
-          <div ref={hostRef} className="w-full overflow-x-auto px-1" />
+        <div className="relative flex min-h-12 min-w-0 flex-1 items-center rounded-2xl border border-border bg-card shadow-2xs transition-all focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25 sm:min-h-14">
+          <div ref={hostRef} className="min-w-0 flex-1 overflow-x-auto px-1" />
 
           <div className="mr-2 flex shrink-0 items-center gap-1">
             {value && (
@@ -281,12 +281,12 @@ export function MathFormulaInput({
           {/* Toolbar header: category switch + cursor/edit controls */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             {!isChem ? (
-              <div className="inline-flex rounded-lg border border-border bg-card p-0.5 text-[11px]">
+              <div className="no-scrollbar inline-flex max-w-full overflow-x-auto rounded-lg border border-border bg-card p-0.5 text-[11px]">
                 <button
                   type="button"
                   onClick={() => setPadTab('main')}
                   className={cn(
-                    'rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer',
+                    'shrink-0 rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer',
                     padTab === 'main'
                       ? 'bg-accent text-accent-foreground'
                       : 'text-muted-foreground hover:text-foreground'
@@ -298,7 +298,7 @@ export function MathFormulaInput({
                   type="button"
                   onClick={() => setPadTab('funcs')}
                   className={cn(
-                    'rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer',
+                    'shrink-0 rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer',
                     padTab === 'funcs'
                       ? 'bg-accent text-accent-foreground'
                       : 'text-muted-foreground hover:text-foreground'
@@ -310,7 +310,7 @@ export function MathFormulaInput({
                   type="button"
                   onClick={() => setPadTab('num')}
                   className={cn(
-                    'rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer',
+                    'shrink-0 rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer',
                     padTab === 'num'
                       ? 'bg-accent text-accent-foreground'
                       : 'text-muted-foreground hover:text-foreground'

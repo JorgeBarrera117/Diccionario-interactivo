@@ -120,7 +120,7 @@ export function UnitConverterTab() {
   const converted = valid ? toUnit.fromBase(baseVal) : 0;
 
   return (
-    <div className="space-y-5">
+    <div className="mx-auto max-w-3xl space-y-5">
       <Card>
         <CardContent className="space-y-4 p-4 sm:p-5">
           <div className="flex flex-wrap gap-1.5">
@@ -141,24 +141,24 @@ export function UnitConverterTab() {
             ))}
           </div>
 
-          <div className="grid items-end gap-3 sm:grid-cols-11">
-            <div className="space-y-1 sm:col-span-3">
+          <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_auto_minmax(0,1.25fr)]">
+            <div className="min-w-0 space-y-1">
               <label className="text-xs font-medium text-muted-foreground">Valor</label>
               <Input
                 type="number"
                 step="any"
                 value={valStr}
                 onChange={(e) => setValStr(e.target.value)}
-                className="font-mono"
+                className="h-10 font-mono"
               />
             </div>
 
-            <div className="space-y-1 sm:col-span-3">
+            <div className="min-w-0 space-y-1">
               <label className="text-xs font-medium text-muted-foreground">De</label>
               <select
                 value={fromUnit.id}
                 onChange={(e) => setFromId(e.target.value)}
-                className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground cursor-pointer"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground cursor-pointer"
               >
                 {category.units.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -168,10 +168,11 @@ export function UnitConverterTab() {
               </select>
             </div>
 
-            <div className="flex justify-center sm:col-span-1">
+            <div className="flex justify-center">
               <Button
                 variant="outline"
                 size="icon"
+                className="h-10 w-10 rounded-xl"
                 onClick={() => {
                   setFromId(toUnit.id);
                   setToId(fromUnit.id);
@@ -182,12 +183,12 @@ export function UnitConverterTab() {
               </Button>
             </div>
 
-            <div className="space-y-1 sm:col-span-4">
+            <div className="min-w-0 space-y-1">
               <label className="text-xs font-medium text-muted-foreground">A</label>
               <select
                 value={toUnit.id}
                 onChange={(e) => setToId(e.target.value)}
-                className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground cursor-pointer"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground cursor-pointer"
               >
                 {category.units.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -199,11 +200,11 @@ export function UnitConverterTab() {
           </div>
 
           {valid && (
-            <div className="rounded-xl border border-primary/25 bg-accent/40 p-4 text-center text-primary">
+            <div className="overflow-x-auto rounded-xl border border-primary/25 bg-accent/40 p-4 text-center text-primary">
               <KatexMath
                 tex={`${num}\\,${fromUnit.tex} = ${formatResultNumber(converted, decimalPlaces, scientificNotation)}\\,${toUnit.tex}`}
                 display
-                className="text-xl font-semibold"
+                className="text-lg font-semibold sm:text-xl"
               />
             </div>
           )}
@@ -213,10 +214,10 @@ export function UnitConverterTab() {
       {valid && (
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {category.units.map((u) => (
-            <Card key={u.id}>
-              <CardContent className="flex items-center justify-between gap-2 p-3.5">
-                <span className="text-xs font-medium text-muted-foreground">{u.label}</span>
-                <span className="text-sm font-semibold text-foreground">
+            <Card key={u.id} className="min-w-0">
+              <CardContent className="flex min-w-0 items-center justify-between gap-2 p-3.5">
+                <span className="truncate text-xs font-medium text-muted-foreground">{u.label}</span>
+                <span className="shrink-0 overflow-x-auto text-sm font-semibold text-foreground">
                   <KatexMath
                     tex={`${formatResultNumber(u.fromBase(baseVal), decimalPlaces, scientificNotation)}\\,${u.tex}`}
                   />

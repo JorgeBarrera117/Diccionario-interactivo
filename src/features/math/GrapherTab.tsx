@@ -36,11 +36,23 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
   const [range, setRange] = useState({ xMin: -10, xMax: 10, yMin: -6, yMax: 6 });
   const [cursorCoords, setCursorCoords] = useState<{ x: number; y: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [canvasTick, setCanvasTick] = useState(0);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dragRef = useRef<{ startX: number; startY: number; orig: typeof range } | null>(
     null
   );
+
+  // Redraw crisply whenever the viewport or split-screen container resizes
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      setCanvasTick((t) => t + 1);
+    });
+    ro.observe(canvas);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     if (initialExpr) {
@@ -234,7 +246,7 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
     });
 
     setError(parseErr);
-  }, [asciiInput, range, theme]);
+  }, [asciiInput, range, theme, canvasTick]);
 
   const zoom = (factor: number) => {
     setRange((r) => {
@@ -346,7 +358,7 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
         <div className="relative overflow-hidden rounded-2xl border border-border">
           <canvas
             ref={canvasRef}
-            className="h-[300px] w-full touch-none cursor-grab active:cursor-grabbing sm:h-[380px] xl:h-[450px]"
+            className="h-[240px] w-full touch-none cursor-grab active:cursor-grabbing sm:h-[340px] lg:h-[420px] xl:h-[480px]"
             onTouchStart={(e) => {
               const t = e.touches[0];
               if (!t) return;

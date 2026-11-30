@@ -192,53 +192,104 @@ export function TranslateView() {
       </div>
 
       {/* Hero Two-Pane Translator */}
-      <Card className="overflow-hidden shadow-2xs">
-        <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-3">
-          <select
-            aria-label="Idioma de origen"
-            value={sourceLang}
-            onChange={(e) => setSourceLang(e.target.value as LanguageCode)}
-            className="h-9 rounded-xl border border-border bg-card px-3 text-sm font-medium text-foreground focus:border-primary focus:outline-none cursor-pointer"
-          >
-            {LANGUAGES.map((l) => (
-              <option key={l.code} value={l.code}>
-                {l.short} · {l.name}
-              </option>
-            ))}
-          </select>
+      <Card className="shadow-2xs">
+        <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-border bg-muted/40 px-3 py-2.5 sm:px-4 sm:py-3">
+          {(() => {
+            const srcObj = LANGUAGES.find((l) => l.code === sourceLang) ?? LANGUAGES[0];
+            const tgtObj = LANGUAGES.find((l) => l.code === targetLang) ?? LANGUAGES[1];
+            return (
+              <>
+                <ActionMenu
+                  align="left"
+                  widthClass="w-48"
+                  className="min-w-0 flex-1 sm:flex-none sm:w-44"
+                  triggerLabel="Idioma de origen"
+                  trigger={
+                    <span className="flex h-9 w-full items-center justify-between gap-1.5 rounded-xl border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 sm:h-10 sm:px-3 sm:text-sm">
+                      <span className="truncate">
+                        <span className="font-mono text-[11px] font-semibold text-primary">
+                          {srcObj.short}
+                        </span>{' '}
+                        · {srcObj.name}
+                      </span>
+                      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                    </span>
+                  }
+                >
+                  {(close) => (
+                    <div className="space-y-0.5">
+                      {LANGUAGES.map((l) => (
+                        <ActionMenuItem
+                          key={l.code}
+                          label={`${l.short} · ${l.name}`}
+                          active={l.code === sourceLang}
+                          onClick={() => {
+                            setSourceLang(l.code);
+                            close();
+                          }}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </ActionMenu>
 
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={handleSwap}
-            aria-label="Intercambiar idiomas"
-            title="Intercambiar idiomas"
-          >
-            <ArrowLeftRight className="h-4 w-4" />
-          </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-9 w-9 shrink-0 rounded-xl sm:h-10 sm:w-10"
+                  onClick={handleSwap}
+                  aria-label="Intercambiar idiomas"
+                  title="Intercambiar idiomas"
+                >
+                  <ArrowLeftRight className="h-4 w-4" />
+                </Button>
 
-          <select
-            aria-label="Idioma de destino"
-            value={targetLang}
-            onChange={(e) => setTargetLang(e.target.value as LanguageCode)}
-            className="h-9 rounded-xl border border-border bg-card px-3 text-sm font-medium text-foreground focus:border-primary focus:outline-none cursor-pointer"
-          >
-            {LANGUAGES.map((l) => (
-              <option key={l.code} value={l.code}>
-                {l.short} · {l.name}
-              </option>
-            ))}
-          </select>
+                <ActionMenu
+                  align="right"
+                  widthClass="w-48"
+                  className="min-w-0 flex-1 sm:flex-none sm:w-44"
+                  triggerLabel="Idioma de destino"
+                  trigger={
+                    <span className="flex h-9 w-full items-center justify-between gap-1.5 rounded-xl border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 sm:h-10 sm:px-3 sm:text-sm">
+                      <span className="truncate">
+                        <span className="font-mono text-[11px] font-semibold text-primary">
+                          {tgtObj.short}
+                        </span>{' '}
+                        · {tgtObj.name}
+                      </span>
+                      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                    </span>
+                  }
+                >
+                  {(close) => (
+                    <div className="space-y-0.5">
+                      {LANGUAGES.map((l) => (
+                        <ActionMenuItem
+                          key={l.code}
+                          label={`${l.short} · ${l.name}`}
+                          active={l.code === targetLang}
+                          onClick={() => {
+                            setTargetLang(l.code);
+                            close();
+                          }}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </ActionMenu>
+              </>
+            );
+          })()}
         </div>
 
         <div className="grid divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
           {/* Source Typing Area */}
-          <div className="flex min-h-68 flex-col p-4 sm:p-5">
+          <div className="flex min-h-44 flex-col p-4 sm:min-h-60 sm:p-5 lg:min-h-72">
             <textarea
               value={sourceText}
               onChange={(e) => setSourceText(e.target.value.slice(0, 5000))}
               placeholder="Escribe o pega el texto que deseas traducir..."
-              className="flex-1 resize-none bg-transparent text-base leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none"
+              className="flex-1 resize-none bg-transparent text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none sm:text-base"
             />
             <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-2.5">
               <span className="font-mono text-xs text-muted-foreground">
@@ -270,7 +321,7 @@ export function TranslateView() {
           </div>
 
           {/* Target Output Area */}
-          <div className="flex min-h-68 flex-col bg-muted/20 p-4 sm:p-5">
+          <div className="flex min-h-44 flex-col bg-muted/20 p-4 sm:min-h-60 sm:p-5 lg:min-h-72">
             <div className="flex-1">
               {!sourceText.trim() && (
                 <div className="flex h-full flex-col items-center justify-center py-8 text-center text-muted-foreground">

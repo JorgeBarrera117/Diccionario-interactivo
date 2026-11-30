@@ -106,9 +106,9 @@ export function SidebarRail() {
   const groups: NavItemDef['group'][] = ['language', 'stem', 'system'];
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-border bg-[var(--rail-bg)] md:flex md:w-20 xl:w-64 transition-[width] duration-200">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-border bg-[var(--rail-bg)] md:flex md:w-[92px] xl:w-64 transition-[width] duration-200">
       {/* Brand */}
-      <div className="flex h-16 items-center justify-center px-3 xl:justify-start xl:px-5">
+      <div className="flex h-14 items-center justify-center px-2.5 lg:h-16 xl:justify-start xl:px-5">
         <button
           type="button"
           onClick={() => setActiveSection('dictionary')}
@@ -132,12 +132,12 @@ export function SidebarRail() {
       </div>
 
       {/* Quick Command Trigger */}
-      <div className="px-2.5 pb-4 xl:px-4">
+      <div className="px-2.5 pb-3 xl:px-4 xl:pb-4">
         <button
           type="button"
           onClick={() => setCommandOpen(true)}
           title="Paleta de comandos (Ctrl+K)"
-          className="flex h-10 w-full items-center justify-center rounded-xl border border-border bg-card text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground xl:justify-between xl:px-3 cursor-pointer"
+          className="flex h-9 w-full items-center justify-center rounded-xl border border-border bg-card text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground xl:h-10 xl:justify-between xl:px-3 cursor-pointer"
         >
           <span className="flex items-center gap-2">
             <Search className="h-4 w-4 xl:h-3.5 xl:w-3.5" />
@@ -150,7 +150,7 @@ export function SidebarRail() {
       </div>
 
       {/* Grouped Navigation */}
-      <nav aria-label="Navegación principal" className="flex-1 space-y-4 overflow-y-auto px-2 pb-4 xl:px-3">
+      <nav aria-label="Navegación principal" className="no-scrollbar flex-1 space-y-2.5 overflow-y-auto px-2 pb-3 xl:space-y-4 xl:px-3 xl:pb-4">
         {groups.map((groupKey) => {
           const items = NAV_ITEMS.filter((i) => i.group === groupKey);
           return (
@@ -168,7 +168,7 @@ export function SidebarRail() {
                     onClick={() => setActiveSection(item.id)}
                     title={item.label}
                     className={cn(
-                      'group relative flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-[10px] font-medium transition-all xl:flex-row xl:justify-between xl:px-3 xl:text-sm cursor-pointer',
+                      'group relative flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-1.5 text-[10px] leading-tight font-medium transition-all xl:flex-row xl:justify-between xl:px-3 xl:py-2 xl:text-sm cursor-pointer',
                       active
                         ? 'bg-card text-foreground shadow-2xs ring-1 ring-border'
                         : 'text-muted-foreground hover:bg-card/60 hover:text-foreground'
@@ -177,7 +177,7 @@ export function SidebarRail() {
                     {active && (
                       <span className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-primary" />
                     )}
-                    <span className="flex flex-col items-center gap-1 xl:flex-row xl:gap-2.5">
+                    <span className="flex max-w-full flex-col items-center gap-1 xl:flex-row xl:gap-2.5">
                       <Icon
                         className={cn(
                           'h-4 w-4 shrink-0 transition-colors',
@@ -186,7 +186,7 @@ export function SidebarRail() {
                             : 'text-muted-foreground group-hover:text-foreground'
                         )}
                       />
-                      <span className="truncate xl:hidden">{item.shortLabel}</span>
+                      <span className="max-w-full truncate px-0.5 xl:hidden">{item.shortLabel}</span>
                       <span className="hidden xl:inline">{item.label}</span>
                     </span>
                     {item.id === 'favorites' && favoritesCount > 0 && (
@@ -257,14 +257,14 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-2 border-b border-border bg-background/85 px-3 backdrop-blur-md sm:px-5 lg:h-16 lg:px-8">
       {/* Left: Mobile brand / Tablet+ section header */}
-      <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex min-w-0 items-center gap-2">
         <button
           type="button"
           onClick={() => setActiveSection('dictionary')}
-          className="flex items-center gap-2 md:hidden cursor-pointer"
+          className="flex shrink-0 items-center gap-1.5 md:hidden cursor-pointer"
         >
-          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="SolverX" className="h-7 w-7 rounded-md" />
-          <span className="text-base font-bold tracking-tight text-foreground">
+          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="SolverX" className="h-7 w-7 shrink-0 rounded-md" />
+          <span className="text-sm font-bold tracking-tight text-foreground sm:text-base max-[360px]:hidden">
             Solver<span className="text-primary">X</span>
           </span>
         </button>
@@ -277,7 +277,7 @@ export function Navbar() {
             <h1 className="truncate text-sm font-semibold text-foreground sm:text-base">
               {current.label}
             </h1>
-            <p className="hidden truncate text-xs text-muted-foreground sm:block">
+            <p className="hidden truncate text-xs text-muted-foreground lg:block">
               {current.subtitle}
             </p>
           </div>
@@ -285,11 +285,11 @@ export function Navbar() {
       </div>
 
       {/* Right: Student / Expert Mode Switch + Mobile Utilities */}
-      <div className="flex items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
         <div
           role="group"
           aria-label="Nivel de experiencia"
-          className="inline-flex rounded-xl border border-border bg-muted/60 p-0.5"
+          className="inline-flex shrink-0 rounded-xl border border-border bg-muted/60 p-0.5"
         >
           <button
             type="button"
@@ -341,7 +341,7 @@ export function Navbar() {
           onClick={() => setSidebarOpen(true)}
           aria-label="Historial y favoritos"
           title="Historial y favoritos"
-          className="relative md:hidden"
+          className="relative h-8 w-8 sm:h-9 sm:w-9 md:hidden"
         >
           <History className="h-4 w-4" />
           {historyCount > 0 && (
@@ -355,7 +355,7 @@ export function Navbar() {
           onClick={() => setCommandOpen(true)}
           aria-label="Abrir paleta de comandos (Ctrl+K)"
           title="Paleta de comandos (Ctrl+K)"
-          className="md:hidden"
+          className="h-8 w-8 sm:h-9 sm:w-9 md:hidden"
         >
           <Search className="h-4 w-4" />
         </Button>
@@ -366,7 +366,7 @@ export function Navbar() {
           onClick={() => setActiveSection('settings')}
           aria-label="Ajustes"
           title="Ajustes"
-          className="md:hidden"
+          className="h-8 w-8 sm:h-9 sm:w-9 md:hidden"
         >
           <Settings className="h-4 w-4" />
         </Button>
@@ -377,7 +377,7 @@ export function Navbar() {
           onClick={toggleTheme}
           aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
           title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
-          className="md:hidden"
+          className="h-8 w-8 sm:h-9 sm:w-9 md:hidden"
         >
           {theme === 'dark' ? (
             <Sun className="h-4 w-4 text-amber-400" />

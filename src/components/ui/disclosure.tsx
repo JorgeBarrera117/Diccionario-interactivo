@@ -144,13 +144,13 @@ export function ActionMenu({
   }, [open]);
 
   return (
-    <div ref={rootRef} className={cn('relative inline-block', className)}>
+    <div ref={rootRef} className={cn('relative inline-block max-w-full', className)}>
       <div
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={triggerLabel}
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex cursor-pointer"
+        className="flex w-full cursor-pointer"
       >
         {trigger}
       </div>
@@ -159,7 +159,7 @@ export function ActionMenu({
         <div
           role="menu"
           className={cn(
-            'absolute z-50 max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-card p-1.5 shadow-xl ring-1 ring-black/5 dark:ring-white/5',
+            'absolute z-50 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-border bg-card p-1.5 shadow-xl ring-1 ring-black/5 dark:ring-white/5',
             direction === 'up' ? 'bottom-full mb-1.5' : 'mt-1.5',
             widthClass,
             align === 'right' ? 'right-0' : 'left-0'
