@@ -3,8 +3,7 @@ export type AppSection =
   | 'translate'
   | 'math'
   | 'physics'
-  | 'chemistry'
-  | 'settings';
+  | 'chemistry';
 
 export type LanguageCode = 'en' | 'es' | 'fr' | 'de' | 'it' | 'pt';
 

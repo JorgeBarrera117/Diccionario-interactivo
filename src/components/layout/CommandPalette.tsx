@@ -10,6 +10,7 @@ import {
   Globe,
   CornerDownLeft,
   Sparkles,
+  Settings,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppStore } from '@/store/useAppStore';
@@ -25,6 +26,7 @@ export function CommandPalette() {
   const theme = useAppStore((s) => s.theme);
   const toggleTheme = useAppStore((s) => s.toggleTheme);
   const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
+  const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
   const language = useAppStore((s) => s.language);
   const setLanguage = useAppStore((s) => s.setLanguage);
   const favorites = useAppStore((s) => s.favorites);
@@ -176,6 +178,20 @@ export function CommandPalette() {
               <span>
                 Cambiar a modo {theme === 'dark' ? 'claro' : 'oscuro'}
               </span>
+            </Command.Item>
+
+            <Command.Item
+              value="abrir ajustes configuracion preferencias settings"
+              onSelect={() => runAndClose(() => setSettingsOpen(true))}
+              className="flex items-center justify-between rounded-lg px-2.5 py-2 text-sm text-foreground aria-selected:bg-accent aria-selected:text-accent-foreground cursor-pointer"
+            >
+              <span className="flex items-center gap-2.5">
+                <Settings className="h-4 w-4 text-muted-foreground" />
+                <span>Abrir Ajustes</span>
+              </span>
+              <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                Ctrl ,
+              </kbd>
             </Command.Item>
 
             <Command.Item

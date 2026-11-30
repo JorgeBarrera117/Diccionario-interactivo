@@ -20,7 +20,7 @@ export interface NavItemDef {
   label: string;
   shortLabel: string;
   subtitle: string;
-  group: 'language' | 'stem' | 'system';
+  group: 'language' | 'stem';
   icon: typeof BookOpen;
 }
 
@@ -65,20 +65,11 @@ export const NAV_ITEMS: NavItemDef[] = [
     group: 'stem',
     icon: FlaskConical,
   },
-  {
-    id: 'settings',
-    label: 'Ajustes',
-    shortLabel: 'Ajustes',
-    subtitle: 'Apariencia, perfil estudiante/experto, precisión KaTeX y datos',
-    group: 'system',
-    icon: Settings,
-  },
 ];
 
 const GROUP_LABELS: Record<NavItemDef['group'], string> = {
   language: 'Lenguaje',
   stem: 'Laboratorio STEM',
-  system: 'Sistema',
 };
 
 export function SidebarRail() {
@@ -86,11 +77,12 @@ export function SidebarRail() {
   const setActiveSection = useAppStore((s) => s.setActiveSection);
   const setCommandOpen = useAppStore((s) => s.setCommandOpen);
   const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
+  const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
   const theme = useAppStore((s) => s.theme);
   const toggleTheme = useAppStore((s) => s.toggleTheme);
   const historyCount = useAppStore((s) => s.history.length);
 
-  const groups: NavItemDef['group'][] = ['language', 'stem', 'system'];
+  const groups: NavItemDef['group'][] = ['language', 'stem'];
 
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-border bg-[var(--rail-bg)] md:flex md:w-[92px] xl:w-64 transition-[width] duration-200">
@@ -136,7 +128,7 @@ export function SidebarRail() {
         </button>
       </div>
 
-      {/* Grouped Navigation */}
+      {/* Grouped Navigation (5 core workspaces; Ajustes lives as a standalone screen) */}
       <nav aria-label="Navegación principal" className="no-scrollbar flex-1 space-y-2.5 overflow-y-auto px-2 pb-3 xl:space-y-4 xl:px-3 xl:pb-4">
         {groups.map((groupKey) => {
           const items = NAV_ITEMS.filter((i) => i.group === groupKey);
@@ -181,14 +173,14 @@ export function SidebarRail() {
         })}
       </nav>
 
-      {/* Bottom Utility Footer */}
+      {/* Bottom Utility Footer: Historial · Ajustes · Tema */}
       <div className="border-t border-border p-2.5 xl:p-3">
-        <div className="flex flex-col items-center gap-2 xl:flex-row">
+        <div className="flex flex-col items-center gap-1.5 xl:flex-row">
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
-            title="Historial y favoritos"
-            className="flex h-9 w-full items-center justify-center rounded-xl border border-border bg-card text-xs font-medium text-foreground transition-colors hover:border-primary/40 xl:flex-1 xl:justify-between xl:px-3 cursor-pointer"
+            title="Historial reciente"
+            className="flex h-9 w-full items-center justify-center rounded-[10px] border border-border bg-card text-xs font-medium text-foreground transition-colors hover:bg-muted/70 xl:flex-1 xl:justify-between xl:px-3 cursor-pointer"
           >
             <span className="flex items-center gap-2">
               <History className="h-4 w-4 text-primary xl:h-3.5 xl:w-3.5" />
@@ -198,6 +190,17 @@ export function SidebarRail() {
               {historyCount}
             </span>
           </button>
+
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setSettingsOpen(true)}
+            className="w-full xl:w-9"
+            aria-label="Abrir Ajustes (Ctrl+,)"
+            title="Ajustes (Ctrl+,)"
+          >
+            <Settings className="h-4 w-4" />
+          </Button>
 
           <Button
             variant="outline"
@@ -222,6 +225,7 @@ export function SidebarRail() {
 export function Navbar() {
   const activeSection = useAppStore((s) => s.activeSection);
   const setActiveSection = useAppStore((s) => s.setActiveSection);
+  const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
   const theme = useAppStore((s) => s.theme);
   const toggleTheme = useAppStore((s) => s.toggleTheme);
   const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
@@ -289,10 +293,10 @@ export function Navbar() {
         </Button>
 
         <Button
-          variant={activeSection === 'settings' ? 'secondary' : 'outline'}
+          variant="outline"
           size="icon"
-          onClick={() => setActiveSection('settings')}
-          aria-label="Ajustes"
+          onClick={() => setSettingsOpen(true)}
+          aria-label="Abrir Ajustes"
           title="Ajustes"
           className="md:hidden"
         >

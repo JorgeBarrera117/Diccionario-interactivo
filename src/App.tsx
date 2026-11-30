@@ -43,6 +43,8 @@ function SectionFallback() {
 
 export function App() {
   const activeSection = useAppStore((s) => s.activeSection);
+  const settingsOpen = useAppStore((s) => s.settingsOpen);
+  const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
   const theme = useAppStore((s) => s.theme);
   const settings = useAppStore((s) => s.settings);
   const updateSettings = useAppStore((s) => s.updateSettings);
@@ -62,6 +64,36 @@ export function App() {
     return () => mq.removeEventListener('change', onChange);
   }, [settings.themeMode, updateSettings]);
 
+  // Global macOS/PC shortcut: Cmd+, / Ctrl+, toggles standalone Settings; Esc closes it
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === ',') {
+        e.preventDefault();
+        setSettingsOpen(!useAppStore.getState().settingsOpen);
+      } else if (
+        e.key === 'Escape' &&
+        useAppStore.getState().settingsOpen &&
+        !useAppStore.getState().commandOpen
+      ) {
+        setSettingsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [setSettingsOpen]);
+
+  if (settingsOpen) {
+    return (
+      <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
+        <Suspense fallback={<SectionFallback />}>
+          <SettingsView />
+        </Suspense>
+        <CommandPalette />
+        <Toaster position="bottom-right" theme={theme} richColors closeButton />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
       <SidebarRail />
@@ -77,7 +109,6 @@ export function App() {
             {activeSection === 'math' && <MathView />}
             {activeSection === 'physics' && <PhysicsView />}
             {activeSection === 'chemistry' && <ChemistryView />}
-            {activeSection === 'settings' && <SettingsView />}
           </Suspense>
         </main>
       </div>

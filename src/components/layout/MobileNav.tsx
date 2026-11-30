@@ -2,8 +2,6 @@ import { useAppStore } from '@/store/useAppStore';
 import { NAV_ITEMS } from './Navbar';
 import { cn } from '@/lib/utils';
 
-const MOBILE_ITEMS = NAV_ITEMS.filter((i) => i.id !== 'settings');
-
 export function MobileNav() {
   const activeSection = useAppStore((s) => s.activeSection);
   const setActiveSection = useAppStore((s) => s.setActiveSection);
@@ -14,7 +12,7 @@ export function MobileNav() {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <div className="mx-auto grid max-w-lg grid-cols-5 px-1 py-1.5">
-        {MOBILE_ITEMS.map((item) => {
+        {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = activeSection === item.id;
           return (

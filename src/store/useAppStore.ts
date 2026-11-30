@@ -31,6 +31,7 @@ interface AppState {
   savedTranslations: SavedTranslation[];
   sidebarOpen: boolean;
   commandOpen: boolean;
+  settingsOpen: boolean;
   requestedSearch: { word: string; nonce: number } | null;
   requestedTranslation: { text: string; sourceLang: LanguageCode; nonce: number } | null;
 
@@ -42,6 +43,7 @@ interface AppState {
   resetSettings: () => void;
   setSidebarOpen: (open: boolean) => void;
   setCommandOpen: (open: boolean) => void;
+  setSettingsOpen: (open: boolean) => void;
 
   toggleFavorite: (word: string, lang?: LanguageCode) => boolean;
   removeFavorite: (word: string) => void;
@@ -85,10 +87,11 @@ export const useAppStore = create<AppState>()(
       savedTranslations: [],
       sidebarOpen: false,
       commandOpen: false,
+      settingsOpen: false,
       requestedSearch: null,
       requestedTranslation: null,
 
-      setActiveSection: (section) => set({ activeSection: section }),
+      setActiveSection: (section) => set({ activeSection: section, settingsOpen: false }),
       setLanguage: (language) => set({ language }),
       setTheme: (theme) =>
         set((s) => ({
@@ -119,6 +122,7 @@ export const useAppStore = create<AppState>()(
         }),
       setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
       setCommandOpen: (commandOpen) => set({ commandOpen }),
+      setSettingsOpen: (settingsOpen) => set({ settingsOpen, sidebarOpen: false }),
 
       toggleFavorite: (word, lang) => {
         const clean = word.trim();
@@ -222,6 +226,7 @@ export const useAppStore = create<AppState>()(
           activeSection: 'dictionary',
           language: lang ?? s.language,
           sidebarOpen: false,
+          settingsOpen: false,
           requestedSearch: { word: word.trim(), nonce: Date.now() },
         })),
 
@@ -230,6 +235,7 @@ export const useAppStore = create<AppState>()(
       openInTranslator: (text, sourceLang) =>
         set({
           activeSection: 'translate',
+          settingsOpen: false,
           requestedTranslation: { text: text.trim(), sourceLang, nonce: Date.now() },
         }),
 

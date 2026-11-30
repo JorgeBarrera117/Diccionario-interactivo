@@ -11,6 +11,7 @@ import {
   Trash2,
   RotateCcw,
   ChevronDown,
+  ChevronLeft,
   GraduationCap,
   Cpu,
   AlertTriangle,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppStore } from '@/store/useAppStore';
+import { NAV_ITEMS } from '@/components/layout/Navbar';
 import { LANGUAGES } from '@/services/dictionary';
 import { speakText } from '@/lib/speech';
 import { formatResultNumber } from '@/lib/mathFormat';
@@ -94,6 +96,8 @@ function IosSwitch({
 }
 
 export function SettingsView() {
+  const activeSection = useAppStore((s) => s.activeSection);
+  const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
   const settings = useAppStore((s) => s.settings);
   const updateSettings = useAppStore((s) => s.updateSettings);
   const resetSettings = useAppStore((s) => s.resetSettings);
@@ -106,6 +110,9 @@ export function SettingsView() {
   const clearFavorites = useAppStore((s) => s.clearFavorites);
 
   const [pendingConfirm, setPendingConfirm] = useState<ConfirmAction>(null);
+
+  const prevSectionLabel =
+    NAV_ITEMS.find((i) => i.id === activeSection)?.shortLabel ?? 'Volver';
 
   const handleExport = () => {
     const payload = {
@@ -156,8 +163,40 @@ export function SettingsView() {
   const totalSaved = favorites.length + history.length + savedTranslations.length;
 
   return (
-    <div className="animate-section-in mx-auto max-w-3xl space-y-3">
-      {/* 1. Apariencia */}
+    <div className="animate-section-in flex min-h-screen flex-col bg-background">
+      {/* Standalone Apple Settings Navigation Bar (outside main top/bottom menus) */}
+      <header className="sticky top-0 z-30 border-b border-border bg-background">
+        <div className="mx-auto grid h-14 max-w-2xl grid-cols-[1fr_auto_1fr] items-center px-3 sm:h-15 sm:px-6">
+          <div className="flex justify-start">
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(false)}
+              className="inline-flex h-9 items-center gap-0.5 rounded-[10px] px-1.5 text-[15px] font-medium text-primary transition-opacity hover:opacity-80 active:opacity-60 cursor-pointer"
+              aria-label={`Volver a ${prevSectionLabel}`}
+            >
+              <ChevronLeft className="h-5 w-5 -ml-1 shrink-0" />
+              <span className="truncate">{prevSectionLabel}</span>
+            </button>
+          </div>
+
+          <h1 className="text-[16px] font-semibold tracking-tight text-foreground">
+            Ajustes
+          </h1>
+
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(false)}
+              className="inline-flex h-9 items-center rounded-[10px] px-2 text-[15px] font-semibold text-primary transition-opacity hover:opacity-80 active:opacity-60 cursor-pointer"
+            >
+              Listo
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-2xl flex-1 space-y-3 px-3 pt-4 pb-12 sm:px-6 sm:pt-6">
+        {/* 1. Apariencia */}
       <DisclosureAccordion
         title="Apariencia y Estilo"
         subtitle="Tema, color de acento Apple y tamaño de interfaz"
@@ -618,6 +657,11 @@ export function SettingsView() {
           </div>
         </div>
       </DisclosureAccordion>
+
+        <footer className="pt-4 text-center text-[11px] text-muted-foreground">
+          SolverX · Laboratorio Académico · Pulsa <kbd className="rounded border border-border bg-muted px-1 py-0.5 font-mono text-[10px]">Esc</kbd> o <strong>Listo</strong> para volver
+        </footer>
+      </main>
     </div>
   );
 }
