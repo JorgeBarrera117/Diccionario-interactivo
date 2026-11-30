@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SolverX</string>
+    <string name="title_activity_main">SolverX</string>
+    <string name="package_name">com.jorgebarrera.solverx</string>
+    <string name="custom_url_scheme">com.jorgebarrera.solverx</string>
+</resources>

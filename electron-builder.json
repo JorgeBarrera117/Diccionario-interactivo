@@ -1,0 +1,44 @@
+{
+  "appId": "com.jorgebarrera.solverx",
+  "productName": "SolverX",
+  "copyright": "Copyright © 2026 Jorge Barrera",
+  "directories": {
+    "output": "dist-electron",
+    "buildResources": "build"
+  },
+  "files": [
+    "dist/**/*",
+    "electron/**/*",
+    "build/icon.ico",
+    "build/icon.png",
+    "package.json"
+  ],
+  "win": {
+    "icon": "build/icon.ico",
+    "verifyUpdateCodeSignature": false,
+    "signtoolOptions": {
+      "sign": "./scripts/win-custom-sign.cjs"
+    },
+    "target": [
+      {
+        "target": "nsis",
+        "arch": ["x64"]
+      },
+      {
+        "target": "portable",
+        "arch": ["x64"]
+      }
+    ]
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "SolverX",
+    "artifactName": "SolverX-Setup-${version}-win-${arch}.${ext}"
+  },
+  "portable": {
+    "artifactName": "SolverX-Portable-${version}-win-${arch}.${ext}"
+  }
+}
