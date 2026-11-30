@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
+  ArrowLeft,
   ArrowLeftRight,
   Copy,
   Check,
@@ -19,15 +20,11 @@ import { translateText } from '@/services/translate';
 import { speakText } from '@/lib/speech';
 import { useAppStore } from '@/store/useAppStore';
 import type { LanguageCode } from '@/types';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import {
-  ActionMenu,
-  ActionMenuItem,
-  ContentModal,
-} from '@/components/ui/disclosure';
+import { ActionMenu, ActionMenuItem } from '@/components/ui/disclosure';
 import { cn } from '@/lib/utils';
 
 const QUICK_PAIRS: Array<{ src: LanguageCode; tgt: LanguageCode; label: string }> = [
@@ -72,6 +69,7 @@ export function TranslateView() {
       setSourceLang(requestedTranslation.sourceLang);
       setTargetLang(requestedTranslation.sourceLang === 'es' ? 'en' : 'es');
       setSourceText(requestedTranslation.text);
+      setSavedOpen(false);
       clearRequestedTranslation();
     }
   }, [requestedTranslation, clearRequestedTranslation]);
@@ -149,6 +147,168 @@ export function TranslateView() {
     if (added) toast.success('Traducción guardada');
     else toast.info('Traducción eliminada de guardadas');
   };
+
+  /* Dedicated Full-Space Saved Translations Sub-View inside Translator */
+  if (savedOpen) {
+    return (
+      <div className="animate-section-in mx-auto max-w-5xl space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+          <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 gap-1.5 rounded-xl text-xs"
+              onClick={() => setSavedOpen(false)}
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Volver al Traductor
+            </Button>
+            <div className="min-w-0">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-foreground sm:text-lg">
+                <Star className="h-4 w-4 shrink-0 fill-amber-400 text-amber-500" />
+                Traducciones favoritas
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                {savedTranslations.length}{' '}
+                {savedTranslations.length === 1
+                  ? 'traducción guardada'
+                  : 'traducciones guardadas'}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {savedTranslations.length === 0 ? (
+          <Card>
+            <CardContent className="py-16 text-center">
+              <Star className="mx-auto mb-3 h-8 w-8 text-muted-foreground/40" />
+              <p className="text-sm font-medium text-foreground">
+                Aún no tienes traducciones favoritas
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Pulsa la estrella en cualquier traducción para guardarla y consultarla aquí incluso sin internet.
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-4 rounded-xl"
+                onClick={() => setSavedOpen(false)}
+              >
+                Ir al Traductor
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="space-y-4">
+            <div className="relative max-w-md">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={savedFilter}
+                onChange={(e) => setSavedFilter(e.target.value)}
+                placeholder="Buscar en tus traducciones guardadas..."
+                className="h-11 rounded-2xl pl-10 pr-9"
+              />
+              {savedFilter && (
+                <button
+                  type="button"
+                  onClick={() => setSavedFilter('')}
+                  aria-label="Limpiar filtro"
+                  className="absolute top-1/2 right-3 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+
+            {filteredSaved.length === 0 ? (
+              <Card>
+                <CardContent className="py-12 text-center text-sm text-muted-foreground">
+                  No hay traducciones que coincidan con “{savedFilter}”.
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid gap-3.5 md:grid-cols-2">
+                {filteredSaved.map((item) => (
+                  <Card
+                    key={item.id}
+                    className="flex flex-col justify-between transition-colors hover:border-primary/40"
+                  >
+                    <CardContent className="flex h-full flex-col justify-between gap-4 p-4 sm:p-5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSourceLang(item.sourceLang);
+                          setTargetLang(item.targetLang);
+                          setSourceText(item.sourceText);
+                          setSavedOpen(false);
+                        }}
+                        className="min-w-0 flex-1 space-y-2 text-left cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <Badge variant="secondary" className="font-mono text-[10px] uppercase">
+                            {item.sourceLang} → {item.targetLang}
+                          </Badge>
+                          <span className="text-[11px] text-primary">
+                            Cargar en traductor →
+                          </span>
+                        </div>
+                        <p className="whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
+                          {item.sourceText}
+                        </p>
+                        <p className="whitespace-pre-wrap border-t border-border/60 pt-2 text-sm font-medium leading-relaxed text-foreground">
+                          {item.translatedText}
+                        </p>
+                      </button>
+
+                      <div className="flex items-center justify-end gap-1 border-t border-border/60 pt-2.5">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 gap-1 text-xs"
+                          onClick={() =>
+                            speakText(item.translatedText, item.targetLang, speechRate)
+                          }
+                          title="Escuchar traducción"
+                        >
+                          <Volume2 className="h-3.5 w-3.5" />
+                          Escuchar
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 gap-1 text-xs"
+                          onClick={() => {
+                            void navigator.clipboard.writeText(item.translatedText);
+                            toast.success('Traducción copiada');
+                          }}
+                          title="Copiar traducción"
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                          Copiar
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 hover:text-red-500"
+                          onClick={() => {
+                            removeSavedTranslation(item.id);
+                            toast.info('Traducción eliminada');
+                          }}
+                          title="Eliminar"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="animate-section-in mx-auto max-w-5xl space-y-4">
@@ -447,108 +607,6 @@ export function TranslateView() {
           </div>
         </div>
       </Card>
-
-      {/* Saved Translations Favorites Modal */}
-      <ContentModal
-        open={savedOpen}
-        onClose={() => setSavedOpen(false)}
-        title="Traducciones favoritas"
-        subtitle={`${savedTranslations.length} ${savedTranslations.length === 1 ? 'traducción guardada' : 'traducciones guardadas'}`}
-        icon={<Star className="h-4 w-4 fill-amber-400 text-amber-500" />}
-      >
-        {savedTranslations.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">
-            Aún no tienes traducciones favoritas. Pulsa la estrella en cualquier resultado para guardarlo aquí.
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {savedTranslations.length > 2 && (
-              <div className="relative">
-                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={savedFilter}
-                  onChange={(e) => setSavedFilter(e.target.value)}
-                  placeholder="Filtrar traducciones guardadas..."
-                  className="pl-9 pr-9"
-                />
-                {savedFilter && (
-                  <button
-                    type="button"
-                    onClick={() => setSavedFilter('')}
-                    aria-label="Limpiar filtro"
-                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground cursor-pointer"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-            )}
-
-            {filteredSaved.length === 0 ? (
-              <p className="py-6 text-center text-xs text-muted-foreground">
-                No hay traducciones que coincidan con “{savedFilter}”.
-              </p>
-            ) : (
-              <div className="space-y-2.5">
-                {filteredSaved.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-start justify-between gap-3 rounded-xl border border-border bg-muted/20 p-3.5 transition-colors hover:border-primary/40"
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSourceLang(item.sourceLang);
-                    setTargetLang(item.targetLang);
-                    setSourceText(item.sourceText);
-                    setSavedOpen(false);
-                  }}
-                  className="min-w-0 flex-1 text-left cursor-pointer"
-                >
-                  <div className="mb-1 flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase text-primary">
-                    <span>{item.sourceLang}</span>
-                    <span>→</span>
-                    <span>{item.targetLang}</span>
-                  </div>
-                  <p className="line-clamp-2 text-xs text-muted-foreground">
-                    {item.sourceText}
-                  </p>
-                  <p className="mt-1 line-clamp-2 text-sm font-medium text-foreground">
-                    {item.translatedText}
-                  </p>
-                </button>
-
-                <div className="flex shrink-0 items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() =>
-                      speakText(item.translatedText, item.targetLang, speechRate)
-                    }
-                    title="Escuchar"
-                  >
-                    <Volume2 className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => {
-                      removeSavedTranslation(item.id);
-                      toast.info('Traducción eliminada');
-                    }}
-                    title="Eliminar"
-                    className="hover:text-red-500"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            ))}
-              </div>
-            )}
-          </div>
-        )}
-      </ContentModal>
     </div>
   );
 }

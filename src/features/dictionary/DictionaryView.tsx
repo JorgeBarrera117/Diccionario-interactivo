@@ -9,6 +9,7 @@ import {
   AlertCircle,
   Loader2,
   X,
+  ArrowLeft,
   ArrowRight,
   Languages,
   MoreVertical,
@@ -202,6 +203,7 @@ export function DictionaryView() {
     if (requestedSearch?.word) {
       const targetWord = requestedSearch.word;
       clearRequestedSearch();
+      setFavOpen(false);
       void runSearch(targetWord, language);
     }
   }, [requestedSearch, language, clearRequestedSearch, runSearch]);
@@ -315,6 +317,232 @@ export function DictionaryView() {
     favorites.some((w) => w.toLowerCase() === word.toLowerCase());
 
   const currentLangObj = LANGUAGES.find((l) => l.code === language) ?? LANGUAGES[0];
+
+  /* Dedicated Full-Space Favorites & Study Sub-View inside Dictionary */
+  if (favOpen) {
+    return (
+      <div className="animate-section-in mx-auto max-w-5xl space-y-5">
+        {/* Top Sub-View Header */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+          <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 gap-1.5 rounded-xl text-xs"
+              onClick={() => {
+                setFavOpen(false);
+                setStudyMode(false);
+              }}
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Volver al Diccionario
+            </Button>
+            <div className="min-w-0">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-foreground sm:text-lg">
+                <Heart className="h-4 w-4 shrink-0 fill-rose-500 text-rose-500" />
+                {studyMode ? 'Tarjetas de estudio' : 'Palabras favoritas'}
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                {studyMode && favorites.length > 0
+                  ? `Tarjeta ${safeCardIdx + 1} de ${favorites.length}`
+                  : `${favorites.length} ${favorites.length === 1 ? 'palabra guardada' : 'palabras guardadas'}`}
+              </p>
+            </div>
+          </div>
+
+          {favorites.length > 0 && (
+            <Button
+              variant={studyMode ? 'default' : 'outline'}
+              size="sm"
+              className="h-9 gap-1.5 rounded-xl text-xs"
+              onClick={() => {
+                setStudyMode((s) => !s);
+                setRevealed(false);
+              }}
+            >
+              <GraduationCap className="h-4 w-4" />
+              {studyMode ? 'Ver lista completa' : 'Tarjetas de estudio'}
+            </Button>
+          )}
+        </div>
+
+        {favorites.length === 0 ? (
+          <Card>
+            <CardContent className="py-16 text-center">
+              <Heart className="mx-auto mb-3 h-8 w-8 text-muted-foreground/40" />
+              <p className="text-sm font-medium text-foreground">
+                Aún no tienes palabras favoritas
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Busca cualquier palabra en el Diccionario y pulsa el corazón para guardarla aquí.
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-4 rounded-xl"
+                onClick={() => setFavOpen(false)}
+              >
+                Ir a buscar palabras
+              </Button>
+            </CardContent>
+          </Card>
+        ) : studyMode ? (
+          <Card className="mx-auto max-w-2xl border-primary/25">
+            <CardContent className="space-y-6 p-6 text-center sm:p-10">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>
+                  Tarjeta {safeCardIdx + 1} de {favorites.length}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => speakText(activeFlashWord, language, speechRate)}
+                >
+                  <Volume2 className="h-3.5 w-3.5 text-primary" />
+                  Escuchar
+                </Button>
+              </div>
+
+              <div className="py-6">
+                <div className="font-serif text-4xl font-semibold text-foreground sm:text-5xl">
+                  {activeFlashWord}
+                </div>
+                {revealed ? (
+                  <p className="mx-auto mt-6 max-w-lg rounded-2xl border border-border bg-muted/40 p-5 text-sm leading-relaxed text-foreground sm:text-base">
+                    {cardDef}
+                  </p>
+                ) : (
+                  <p className="mt-4 text-xs text-muted-foreground">
+                    Intenta recordar su significado antes de revelar la definición.
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setCardIdx((i) => (i - 1 + favorites.length) % favorites.length);
+                    setRevealed(false);
+                  }}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Anterior
+                </Button>
+                <Button onClick={() => setRevealed((r) => !r)}>
+                  <Eye className="h-4 w-4" />
+                  {revealed ? 'Ocultar' : 'Revelar definición'}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setCardIdx((i) => (i + 1) % favorites.length);
+                    setRevealed(false);
+                  }}
+                >
+                  Siguiente
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="space-y-4">
+            <div className="relative max-w-md">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={favFilter}
+                onChange={(e) => setFavFilter(e.target.value)}
+                placeholder="Filtrar palabras guardadas..."
+                className="h-11 rounded-2xl pl-10 pr-9"
+              />
+              {favFilter && (
+                <button
+                  type="button"
+                  onClick={() => setFavFilter('')}
+                  aria-label="Limpiar filtro"
+                  className="absolute top-1/2 right-3 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+
+            {filteredFavorites.length === 0 ? (
+              <Card>
+                <CardContent className="py-12 text-center text-sm text-muted-foreground">
+                  No hay palabras que coincidan con “{favFilter}”.
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredFavorites.map((word) => (
+                  <Card
+                    key={word}
+                    className="group transition-colors hover:border-primary/40"
+                  >
+                    <CardContent className="flex items-center justify-between gap-2 p-4">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFavOpen(false);
+                          void runSearch(word);
+                        }}
+                        className="min-w-0 flex-1 text-left cursor-pointer"
+                      >
+                        <div className="truncate font-serif text-lg font-semibold text-foreground transition-colors group-hover:text-primary">
+                          {word}
+                        </div>
+                        <span className="text-[11px] text-muted-foreground">
+                          Abrir definición →
+                        </span>
+                      </button>
+
+                      <div className="flex shrink-0 items-center gap-0.5">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          onClick={() => speakText(word, language, speechRate)}
+                          title="Escuchar"
+                        >
+                          <Volume2 className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          onClick={() => {
+                            setFavOpen(false);
+                            openInTranslator(word, language);
+                          }}
+                          title="Traducir"
+                        >
+                          <Languages className="h-4 w-4 text-primary" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 hover:text-red-500"
+                          onClick={() => {
+                            removeFavorite(word);
+                            toast.info(`"${word}" eliminada de favoritos`);
+                          }}
+                          title="Eliminar"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="animate-section-in mx-auto max-w-3xl space-y-5">
@@ -826,185 +1054,6 @@ export function DictionaryView() {
             </Button>
           </div>
         </div>
-      </ContentModal>
-
-      {/* Dictionary Favorites & Study Flashcards Modal */}
-      <ContentModal
-        open={favOpen}
-        onClose={() => setFavOpen(false)}
-        title={studyMode ? 'Tarjetas de estudio' : 'Palabras favoritas'}
-        subtitle={
-          studyMode && favorites.length > 0
-            ? `Tarjeta ${safeCardIdx + 1} de ${favorites.length}`
-            : `${favorites.length} ${favorites.length === 1 ? 'palabra guardada' : 'palabras guardadas'}`
-        }
-        icon={
-          studyMode ? (
-            <GraduationCap className="h-4 w-4" />
-          ) : (
-            <Heart className="h-4 w-4 fill-rose-500 text-rose-500" />
-          )
-        }
-        maxWidthClass="max-w-xl"
-        headerActions={
-          favorites.length > 0 && (
-            <Button
-              variant={studyMode ? 'secondary' : 'outline'}
-              size="sm"
-              className="h-8 gap-1.5 rounded-xl text-xs"
-              onClick={() => {
-                setStudyMode((s) => !s);
-                setRevealed(false);
-              }}
-            >
-              <GraduationCap className="h-3.5 w-3.5 text-primary" />
-              {studyMode ? 'Ver lista' : 'Estudiar'}
-            </Button>
-          )
-        }
-      >
-        {favorites.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">
-            Aún no tienes palabras favoritas. Pulsa el corazón al buscar una palabra para guardarla aquí.
-          </p>
-        ) : studyMode ? (
-          <div className="space-y-5 text-center">
-            <div className="flex justify-end">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => speakText(activeFlashWord, language, speechRate)}
-              >
-                <Volume2 className="h-3.5 w-3.5 text-primary" />
-                Escuchar
-              </Button>
-            </div>
-
-            <div className="py-4">
-              <div className="font-serif text-3xl font-semibold text-foreground sm:text-4xl">
-                {activeFlashWord}
-              </div>
-              {revealed ? (
-                <p className="mx-auto mt-4 rounded-xl border border-border bg-muted/40 p-4 text-sm leading-relaxed text-foreground">
-                  {cardDef}
-                </p>
-              ) : (
-                <p className="mt-3 text-xs text-muted-foreground">
-                  Intenta recordar su significado antes de revelar la definición.
-                </p>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setCardIdx((i) => (i - 1 + favorites.length) % favorites.length);
-                  setRevealed(false);
-                }}
-              >
-                <ChevronLeft className="h-4 w-4" />
-                Anterior
-              </Button>
-              <Button size="sm" onClick={() => setRevealed((r) => !r)}>
-                <Eye className="h-4 w-4" />
-                {revealed ? 'Ocultar' : 'Revelar definición'}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setCardIdx((i) => (i + 1) % favorites.length);
-                  setRevealed(false);
-                }}
-              >
-                Siguiente
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={favFilter}
-                onChange={(e) => setFavFilter(e.target.value)}
-                placeholder="Filtrar palabras guardadas..."
-                className="pl-9 pr-9"
-              />
-              {favFilter && (
-                <button
-                  type="button"
-                  onClick={() => setFavFilter('')}
-                  aria-label="Limpiar filtro"
-                  className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground cursor-pointer"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-
-            {filteredFavorites.length === 0 ? (
-              <p className="py-8 text-center text-xs text-muted-foreground">
-                No hay palabras que coincidan con “{favFilter}”.
-              </p>
-            ) : (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {filteredFavorites.map((word) => (
-                  <div
-                    key={word}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-border bg-muted/25 px-3 py-2.5 transition-colors hover:border-primary/40"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFavOpen(false);
-                        void runSearch(word);
-                      }}
-                      className="min-w-0 flex-1 truncate text-left text-sm font-medium text-foreground hover:text-primary cursor-pointer"
-                    >
-                      {word}
-                    </button>
-                    <div className="flex shrink-0 items-center gap-0.5">
-                      <button
-                        type="button"
-                        onClick={() => speakText(word, language, speechRate)}
-                        title="Escuchar"
-                        className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
-                      >
-                        <Volume2 className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setFavOpen(false);
-                          openInTranslator(word, language);
-                        }}
-                        title="Traducir"
-                        className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-primary cursor-pointer"
-                      >
-                        <Languages className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          removeFavorite(word);
-                          toast.info(`"${word}" eliminada de favoritos`);
-                        }}
-                        title="Eliminar"
-                        className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-red-500 cursor-pointer"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
       </ContentModal>
     </div>
   );
