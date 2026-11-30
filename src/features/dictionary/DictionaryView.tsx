@@ -112,7 +112,7 @@ export function DictionaryView() {
   const [dailyDef, setDailyDef] = useState('Cargando definición...');
   const [wodOpen, setWodOpen] = useState(false);
 
-  // Dictionary Favorites & Study Flashcards modal state
+  // Dictionary Favorites & Study Flashcards dedicated workspace state
   const [favOpen, setFavOpen] = useState(false);
   const [favFilter, setFavFilter] = useState('');
   const [studyMode, setStudyMode] = useState(false);
@@ -120,12 +120,65 @@ export function DictionaryView() {
   const [revealed, setRevealed] = useState(false);
   const [cardDef, setCardDef] = useState('');
 
+  // Dedicated saved-word reader inside Favorites (separate from Dictionary search)
+  const [selectedFavWord, setSelectedFavWord] = useState<string | null>(null);
+  const [favEntry, setFavEntry] = useState<DictionaryEntry | null>(null);
+  const [favImageUrl, setFavImageUrl] = useState<string | null>(null);
+  const [favImageFailed, setFavImageFailed] = useState(false);
+  const [favLoading, setFavLoading] = useState(false);
+  const [favError, setFavError] = useState<string | null>(null);
+
+  const openFavoriteDetail = useCallback(
+    async (rawWord: string) => {
+      const clean = rawWord.trim();
+      if (!clean) return;
+      setStudyMode(false);
+      setSelectedFavWord(clean);
+      setFavError(null);
+      setFavLoading(true);
+      setFavEntry(null);
+      setFavImageUrl(null);
+      setFavImageFailed(false);
+
+      try {
+        const [dictEntry, img] = await Promise.all([
+          fetchDictionary(clean, language),
+          fetchWordImage(clean, language),
+        ]);
+        setFavEntry(dictEntry);
+        setFavImageUrl(img);
+      } catch (err) {
+        setFavEntry(null);
+        const msg = err instanceof Error ? err.message : 'Error al cargar la definición.';
+        if (
+          msg.includes('404') ||
+          msg.toLowerCase().includes('not found') ||
+          msg.includes('no encontrada')
+        ) {
+          setFavError(
+            `No se encontró "${clean}" en el idioma activo (${language.toUpperCase()}). Cambia el idioma en el Diccionario si fue guardada en otro idioma.`
+          );
+        } else {
+          setFavError(msg);
+        }
+      } finally {
+        setFavLoading(false);
+      }
+    },
+    [language]
+  );
+
+  const sortedFavorites = useMemo(
+    () => [...favorites].sort((a, b) => a.localeCompare(b)),
+    [favorites]
+  );
+
   const filteredFavorites = useMemo(
     () =>
-      favorites
-        .filter((w) => w.toLowerCase().includes(favFilter.trim().toLowerCase()))
-        .sort((a, b) => a.localeCompare(b)),
-    [favorites, favFilter]
+      sortedFavorites.filter((w) =>
+        w.toLowerCase().includes(favFilter.trim().toLowerCase())
+      ),
+    [sortedFavorites, favFilter]
   );
 
   const safeCardIdx = favorites.length > 0 ? cardIdx % favorites.length : 0;
@@ -318,55 +371,357 @@ export function DictionaryView() {
 
   const currentLangObj = LANGUAGES.find((l) => l.code === language) ?? LANGUAGES[0];
 
+  const renderWordEntryCard = (
+    wordEntry: DictionaryEntry,
+    imgSrc: string | null,
+    imgBroken: boolean,
+    onImgBroken: () => void,
+    onRelatedClick: (relatedWord: string) => void
+  ) => (
+    <Card className="overflow-hidden">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border p-5 sm:p-6">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="font-serif text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+              {wordEntry.word}
+            </h1>
+            <Badge>{currentLangObj.name}</Badge>
+          </div>
+
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            {wordEntry.phonetic && (
+              <span className="font-mono text-sm">{wordEntry.phonetic}</span>
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => handlePronounce(wordEntry)}
+              className="h-7 gap-1.5 px-2 text-xs"
+            >
+              <Volume2 className="h-3.5 w-3.5 text-primary" />
+              Escuchar
+            </Button>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <Button
+            variant={isFav(wordEntry.word) ? 'secondary' : 'outline'}
+            size="icon"
+            onClick={() => handleToggleFav(wordEntry.word)}
+            aria-label={isFav(wordEntry.word) ? 'Quitar de favoritos' : 'Guardar en favoritos'}
+            title={isFav(wordEntry.word) ? 'Guardada' : 'Guardar'}
+          >
+            <Heart
+              className={cn(
+                'h-4 w-4',
+                isFav(wordEntry.word) && 'fill-rose-500 text-rose-500'
+              )}
+            />
+          </Button>
+
+          <ActionMenu
+            align="right"
+            widthClass="w-52"
+            triggerLabel="Más acciones de palabra"
+            trigger={
+              <Button variant="outline" size="icon" title="Más acciones">
+                <MoreVertical className="h-4 w-4" />
+              </Button>
+            }
+          >
+            {(close) => (
+              <div className="space-y-0.5">
+                <ActionMenuItem
+                  icon={<Languages className="h-3.5 w-3.5 text-primary" />}
+                  label="Traducir palabra"
+                  onClick={() => {
+                    close();
+                    openInTranslator(wordEntry.word, language);
+                  }}
+                />
+                <ActionMenuItem
+                  icon={<Copy className="h-3.5 w-3.5" />}
+                  label="Copiar palabra"
+                  onClick={() => {
+                    close();
+                    void navigator.clipboard.writeText(wordEntry.word);
+                    toast.success('Palabra copiada');
+                  }}
+                />
+                <ActionMenuItem
+                  icon={<Heart className="h-3.5 w-3.5" />}
+                  label={isFav(wordEntry.word) ? 'Quitar de favoritos' : 'Guardar en favoritos'}
+                  onClick={() => {
+                    close();
+                    handleToggleFav(wordEntry.word);
+                  }}
+                />
+              </div>
+            )}
+          </ActionMenu>
+        </div>
+      </div>
+
+      <CardContent className="divide-y divide-border p-0">
+        {wordEntry.meanings.map((meaning, mIdx) => {
+          const posKey = meaning.partOfSpeech.toLowerCase().trim();
+          const pos = POS_META[posKey] ?? {
+            label: meaning.partOfSpeech || 'Definición',
+            hint: '',
+            variant: 'secondary' as const,
+          };
+          const hasRelated =
+            meaning.synonyms.length > 0 || meaning.antonyms.length > 0;
+
+          return (
+            <section key={`${meaning.partOfSpeech}-${mIdx}`} className="space-y-4 p-5 sm:p-6">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant={pos.variant}>{pos.label}</Badge>
+                {pos.hint && (
+                  <span className="text-xs text-muted-foreground">{pos.hint}</span>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+                {mIdx === 0 && imgSrc && !imgBroken && (
+                  <img
+                    src={imgSrc}
+                    alt={wordEntry.word}
+                    loading="lazy"
+                    onError={onImgBroken}
+                    className="h-32 w-full shrink-0 rounded-xl border border-border object-cover sm:w-40"
+                  />
+                )}
+
+                <ol className="flex-1 list-decimal space-y-3 pl-5 text-sm leading-relaxed text-foreground">
+                  {meaning.definitions.map((def, dIdx) => (
+                    <li key={dIdx} className="space-y-1.5 pl-1">
+                      <p>{def.definition}</p>
+                      {def.examples.map((ex, eIdx) => (
+                        <blockquote
+                          key={eIdx}
+                          className="border-l-2 border-primary/40 pl-3 text-xs italic text-muted-foreground"
+                        >
+                          “{ex}”
+                        </blockquote>
+                      ))}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+
+              {hasRelated && (
+                <DisclosureAccordion
+                  title="Sinónimos y Antónimos"
+                  badge={
+                    <Badge variant="secondary" className="text-[10px]">
+                      {meaning.synonyms.length + meaning.antonyms.length}
+                    </Badge>
+                  }
+                  className="bg-muted/20"
+                >
+                  <div className="space-y-3">
+                    {meaning.synonyms.length > 0 && (
+                      <div className="space-y-1.5">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                          Sinónimos ({meaning.synonyms.length})
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {meaning.synonyms.map((syn) => (
+                            <button
+                              key={syn}
+                              type="button"
+                              onClick={() => onRelatedClick(syn)}
+                              className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-500/20 dark:text-emerald-300 cursor-pointer"
+                            >
+                              {syn}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {meaning.antonyms.length > 0 && (
+                      <div className="space-y-1.5">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                          Antónimos ({meaning.antonyms.length})
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {meaning.antonyms.map((ant) => (
+                            <button
+                              key={ant}
+                              type="button"
+                              onClick={() => onRelatedClick(ant)}
+                              className="rounded-full border border-rose-500/25 bg-rose-500/10 px-2.5 py-0.5 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-500/20 dark:text-rose-300 cursor-pointer"
+                            >
+                              {ant}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </DisclosureAccordion>
+              )}
+            </section>
+          );
+        })}
+      </CardContent>
+    </Card>
+  );
+
   /* Dedicated Full-Space Favorites & Study Sub-View inside Dictionary */
   if (favOpen) {
+    const activeFavIndex = selectedFavWord
+      ? sortedFavorites.findIndex(
+          (w) => w.toLowerCase() === selectedFavWord.toLowerCase()
+        )
+      : -1;
+
     return (
       <div className="animate-section-in mx-auto max-w-5xl space-y-5">
         {/* Top Sub-View Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-9 gap-1.5 rounded-xl text-xs"
-              onClick={() => {
-                setFavOpen(false);
-                setStudyMode(false);
-              }}
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Volver al Diccionario
-            </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            {selectedFavWord ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-9 gap-1.5 rounded-xl text-xs"
+                onClick={() => {
+                  setSelectedFavWord(null);
+                  setFavEntry(null);
+                  setFavError(null);
+                }}
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Volver a Favoritos
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-9 gap-1.5 rounded-xl text-xs"
+                onClick={() => {
+                  setFavOpen(false);
+                  setStudyMode(false);
+                  setSelectedFavWord(null);
+                }}
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Volver al Diccionario
+              </Button>
+            )}
+
             <div className="min-w-0">
               <h2 className="flex items-center gap-2 text-base font-semibold text-foreground sm:text-lg">
                 <Heart className="h-4 w-4 shrink-0 fill-rose-500 text-rose-500" />
-                {studyMode ? 'Tarjetas de estudio' : 'Palabras favoritas'}
+                {selectedFavWord
+                  ? selectedFavWord
+                  : studyMode
+                    ? 'Tarjetas de estudio'
+                    : 'Palabras favoritas'}
               </h2>
               <p className="text-xs text-muted-foreground">
-                {studyMode && favorites.length > 0
-                  ? `Tarjeta ${safeCardIdx + 1} de ${favorites.length}`
-                  : `${favorites.length} ${favorites.length === 1 ? 'palabra guardada' : 'palabras guardadas'}`}
+                {selectedFavWord
+                  ? activeFavIndex >= 0
+                    ? `Palabra guardada ${activeFavIndex + 1} de ${sortedFavorites.length}`
+                    : 'Vista de lectura en Favoritos'
+                  : studyMode && favorites.length > 0
+                    ? `Tarjeta ${safeCardIdx + 1} de ${favorites.length}`
+                    : `${favorites.length} ${favorites.length === 1 ? 'palabra guardada' : 'palabras guardadas'}`}
               </p>
             </div>
           </div>
 
-          {favorites.length > 0 && (
-            <Button
-              variant={studyMode ? 'default' : 'outline'}
-              size="sm"
-              className="h-9 gap-1.5 rounded-xl text-xs"
-              onClick={() => {
-                setStudyMode((s) => !s);
-                setRevealed(false);
-              }}
-            >
-              <GraduationCap className="h-4 w-4" />
-              {studyMode ? 'Ver lista completa' : 'Tarjetas de estudio'}
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            {selectedFavWord && sortedFavorites.length > 1 && activeFavIndex >= 0 && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9 gap-1 rounded-xl text-xs"
+                  onClick={() => {
+                    const prev =
+                      sortedFavorites[
+                        (activeFavIndex - 1 + sortedFavorites.length) %
+                          sortedFavorites.length
+                      ];
+                    void openFavoriteDetail(prev);
+                  }}
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Anterior</span>
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9 gap-1 rounded-xl text-xs"
+                  onClick={() => {
+                    const next =
+                      sortedFavorites[
+                        (activeFavIndex + 1) % sortedFavorites.length
+                      ];
+                    void openFavoriteDetail(next);
+                  }}
+                >
+                  <span className="hidden sm:inline">Siguiente</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
+              </>
+            )}
+
+            {!selectedFavWord && favorites.length > 0 && (
+              <Button
+                variant={studyMode ? 'default' : 'outline'}
+                size="sm"
+                className="h-9 gap-1.5 rounded-xl text-xs"
+                onClick={() => {
+                  setStudyMode((s) => !s);
+                  setRevealed(false);
+                }}
+              >
+                <GraduationCap className="h-4 w-4" />
+                {studyMode ? 'Ver lista completa' : 'Tarjetas de estudio'}
+              </Button>
+            )}
+          </div>
         </div>
 
-        {favorites.length === 0 ? (
+        {/* Dedicated Saved-Word Reader View (stays inside Favorites!) */}
+        {selectedFavWord ? (
+          <div className="mx-auto max-w-3xl space-y-4">
+            {favLoading && (
+              <Card>
+                <CardContent className="flex items-center justify-center gap-3 py-16 text-muted-foreground">
+                  <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                  <span className="text-sm">Cargando significado de “{selectedFavWord}”...</span>
+                </CardContent>
+              </Card>
+            )}
+
+            {!favLoading && favError && (
+              <div
+                role="alert"
+                className="flex items-start gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{favError}</span>
+              </div>
+            )}
+
+            {!favLoading &&
+              favEntry &&
+              renderWordEntryCard(
+                favEntry,
+                favImageUrl,
+                favImageFailed,
+                () => setFavImageFailed(true),
+                (related) => void openFavoriteDetail(related)
+              )}
+          </div>
+        ) : favorites.length === 0 ? (
           <Card>
             <CardContent className="py-16 text-center">
               <Heart className="mx-auto mb-3 h-8 w-8 text-muted-foreground/40" />
@@ -484,17 +839,14 @@ export function DictionaryView() {
                     <CardContent className="flex items-center justify-between gap-2 p-4">
                       <button
                         type="button"
-                        onClick={() => {
-                          setFavOpen(false);
-                          void runSearch(word);
-                        }}
+                        onClick={() => void openFavoriteDetail(word)}
                         className="min-w-0 flex-1 text-left cursor-pointer"
                       >
                         <div className="truncate font-serif text-lg font-semibold text-foreground transition-colors group-hover:text-primary">
                           {word}
                         </div>
                         <span className="text-[11px] text-muted-foreground">
-                          Abrir definición →
+                          Ver significado →
                         </span>
                       </button>
 
@@ -737,6 +1089,7 @@ export function DictionaryView() {
             onClick={() => {
               setStudyMode(false);
               setRevealed(false);
+              setSelectedFavWord(null);
               setFavOpen(true);
             }}
             className="h-8 gap-1.5 rounded-xl text-xs"
@@ -780,199 +1133,15 @@ export function DictionaryView() {
       )}
 
       {/* Word Result */}
-      {!loading && entry && (
-        <Card className="overflow-hidden">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border p-5 sm:p-6">
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="font-serif text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                  {entry.word}
-                </h1>
-                <Badge>{currentLangObj.name}</Badge>
-              </div>
-
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                {entry.phonetic && (
-                  <span className="font-mono text-sm">{entry.phonetic}</span>
-                )}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handlePronounce(entry)}
-                  className="h-7 gap-1.5 px-2 text-xs"
-                >
-                  <Volume2 className="h-3.5 w-3.5 text-primary" />
-                  Escuchar
-                </Button>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <Button
-                variant={isFav(entry.word) ? 'secondary' : 'outline'}
-                size="icon"
-                onClick={() => handleToggleFav(entry.word)}
-                aria-label={isFav(entry.word) ? 'Quitar de favoritos' : 'Guardar en favoritos'}
-                title={isFav(entry.word) ? 'Guardada' : 'Guardar'}
-              >
-                <Heart
-                  className={cn(
-                    'h-4 w-4',
-                    isFav(entry.word) && 'fill-rose-500 text-rose-500'
-                  )}
-                />
-              </Button>
-
-              <ActionMenu
-                align="right"
-                widthClass="w-52"
-                triggerLabel="Más acciones de palabra"
-                trigger={
-                  <Button variant="outline" size="icon" title="Más acciones">
-                    <MoreVertical className="h-4 w-4" />
-                  </Button>
-                }
-              >
-                {(close) => (
-                  <div className="space-y-0.5">
-                    <ActionMenuItem
-                      icon={<Languages className="h-3.5 w-3.5 text-primary" />}
-                      label="Traducir palabra"
-                      onClick={() => {
-                        close();
-                        openInTranslator(entry.word, language);
-                      }}
-                    />
-                    <ActionMenuItem
-                      icon={<Copy className="h-3.5 w-3.5" />}
-                      label="Copiar palabra"
-                      onClick={() => {
-                        close();
-                        void navigator.clipboard.writeText(entry.word);
-                        toast.success('Palabra copiada');
-                      }}
-                    />
-                    <ActionMenuItem
-                      icon={<Heart className="h-3.5 w-3.5" />}
-                      label={isFav(entry.word) ? 'Quitar de favoritos' : 'Guardar en favoritos'}
-                      onClick={() => {
-                        close();
-                        handleToggleFav(entry.word);
-                      }}
-                    />
-                  </div>
-                )}
-              </ActionMenu>
-            </div>
-          </div>
-
-          <CardContent className="divide-y divide-border p-0">
-            {entry.meanings.map((meaning, mIdx) => {
-              const posKey = meaning.partOfSpeech.toLowerCase().trim();
-              const pos = POS_META[posKey] ?? {
-                label: meaning.partOfSpeech || 'Definición',
-                hint: '',
-                variant: 'secondary' as const,
-              };
-              const hasRelated =
-                meaning.synonyms.length > 0 || meaning.antonyms.length > 0;
-
-              return (
-                <section key={`${meaning.partOfSpeech}-${mIdx}`} className="space-y-4 p-5 sm:p-6">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={pos.variant}>{pos.label}</Badge>
-                    {pos.hint && (
-                      <span className="text-xs text-muted-foreground">{pos.hint}</span>
-                    )}
-                  </div>
-
-                  <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-                    {mIdx === 0 && imageUrl && !imageFailed && (
-                      <img
-                        src={imageUrl}
-                        alt={entry.word}
-                        loading="lazy"
-                        onError={() => setImageFailed(true)}
-                        className="h-32 w-full shrink-0 rounded-xl border border-border object-cover sm:w-40"
-                      />
-                    )}
-
-                    <ol className="flex-1 list-decimal space-y-3 pl-5 text-sm leading-relaxed text-foreground">
-                      {meaning.definitions.map((def, dIdx) => (
-                        <li key={dIdx} className="space-y-1.5 pl-1">
-                          <p>{def.definition}</p>
-                          {def.examples.map((ex, eIdx) => (
-                            <blockquote
-                              key={eIdx}
-                              className="border-l-2 border-primary/40 pl-3 text-xs italic text-muted-foreground"
-                            >
-                              “{ex}”
-                            </blockquote>
-                          ))}
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-
-                  {hasRelated && (
-                    <DisclosureAccordion
-                      title="Sinónimos y Antónimos"
-                      badge={
-                        <Badge variant="secondary" className="text-[10px]">
-                          {meaning.synonyms.length + meaning.antonyms.length}
-                        </Badge>
-                      }
-                      className="bg-muted/20"
-                    >
-                      <div className="space-y-3">
-                        {meaning.synonyms.length > 0 && (
-                          <div className="space-y-1.5">
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                              Sinónimos ({meaning.synonyms.length})
-                            </p>
-                            <div className="flex flex-wrap gap-1.5">
-                              {meaning.synonyms.map((syn) => (
-                                <button
-                                  key={syn}
-                                  type="button"
-                                  onClick={() => void runSearch(syn)}
-                                  className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-500/20 dark:text-emerald-300 cursor-pointer"
-                                >
-                                  {syn}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {meaning.antonyms.length > 0 && (
-                          <div className="space-y-1.5">
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                              Antónimos ({meaning.antonyms.length})
-                            </p>
-                            <div className="flex flex-wrap gap-1.5">
-                              {meaning.antonyms.map((ant) => (
-                                <button
-                                  key={ant}
-                                  type="button"
-                                  onClick={() => void runSearch(ant)}
-                                  className="rounded-full border border-rose-500/25 bg-rose-500/10 px-2.5 py-0.5 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-500/20 dark:text-rose-300 cursor-pointer"
-                                >
-                                  {ant}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </DisclosureAccordion>
-                  )}
-                </section>
-              );
-            })}
-          </CardContent>
-        </Card>
-      )}
+      {!loading &&
+        entry &&
+        renderWordEntryCard(
+          entry,
+          imageUrl,
+          imageFailed,
+          () => setImageFailed(true),
+          (related) => void runSearch(related)
+        )}
 
       {/* Minimal Calm Empty State */}
       {!loading && !entry && !error && (
