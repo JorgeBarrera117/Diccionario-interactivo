@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Palette,
   Sigma,
@@ -9,17 +10,31 @@ import {
   Download,
   Trash2,
   RotateCcw,
+  ChevronDown,
+  GraduationCap,
+  Cpu,
+  AlertTriangle,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppStore } from '@/store/useAppStore';
 import { LANGUAGES } from '@/services/dictionary';
 import { speakText } from '@/lib/speech';
 import { formatResultNumber } from '@/lib/mathFormat';
-import type { AccentColor, AngleUnit, FontScale, LanguageCode, ThemeMode } from '@/types';
+import type {
+  AccentColor,
+  AngleUnit,
+  ExperienceLevel,
+  FontScale,
+  ThemeMode,
+} from '@/types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { KatexMath } from '@/components/ui/katex-math';
-import { DisclosureAccordion } from '@/components/ui/disclosure';
+import {
+  ActionMenu,
+  ActionMenuItem,
+  DisclosureAccordion,
+} from '@/components/ui/disclosure';
 import { cn } from '@/lib/utils';
 
 const THEME_OPTIONS: Array<{ id: ThemeMode; label: string; icon: typeof Sun }> = [
@@ -42,6 +57,8 @@ const SCALE_OPTIONS: Array<{ id: FontScale; label: string }> = [
   { id: 'large', label: 'Amplio' },
 ];
 
+type ConfirmAction = 'history' | 'favorites' | 'reset' | null;
+
 export function SettingsView() {
   const settings = useAppStore((s) => s.settings);
   const updateSettings = useAppStore((s) => s.updateSettings);
@@ -53,6 +70,8 @@ export function SettingsView() {
   const savedTranslations = useAppStore((s) => s.savedTranslations);
   const clearHistory = useAppStore((s) => s.clearHistory);
   const clearFavorites = useAppStore((s) => s.clearFavorites);
+
+  const [pendingConfirm, setPendingConfirm] = useState<ConfirmAction>(null);
 
   const handleExport = () => {
     const payload = {
@@ -75,6 +94,18 @@ export function SettingsView() {
     toast.success('Respaldo JSON descargado');
   };
 
+  const runDestructive = (action: Exclude<ConfirmAction, null>, fn: () => void) => {
+    if (pendingConfirm !== action) {
+      setPendingConfirm(action);
+      window.setTimeout(() => {
+        setPendingConfirm((curr) => (curr === action ? null : curr));
+      }, 4500);
+      return;
+    }
+    setPendingConfirm(null);
+    fn();
+  };
+
   const samplePi = formatResultNumber(Math.PI, settings.decimalPlaces, false);
   const sampleAvogadro = formatResultNumber(
     602214.076,
@@ -86,12 +117,12 @@ export function SettingsView() {
     THEME_OPTIONS.find((t) => t.id === settings.themeMode)?.label ?? 'Sistema';
   const accentLabel =
     ACCENT_OPTIONS.find((a) => a.id === settings.accent)?.label ?? 'Índigo';
-  const langShort =
-    LANGUAGES.find((l) => l.code === language)?.short ?? language.toUpperCase();
+  const currentLangObj =
+    LANGUAGES.find((l) => l.code === language) ?? LANGUAGES[0];
   const totalSaved = favorites.length + history.length + savedTranslations.length;
 
   return (
-    <div className="animate-section-in mx-auto max-w-2xl space-y-3">
+    <div className="animate-section-in mx-auto max-w-3xl space-y-3">
       {/* 1. Apariencia */}
       <DisclosureAccordion
         title="Apariencia y Estilo"
@@ -119,7 +150,7 @@ export function SettingsView() {
                     type="button"
                     onClick={() => updateSettings({ themeMode: t.id })}
                     className={cn(
-                      'flex flex-col items-center gap-1.5 rounded-xl border py-2.5 text-xs font-medium transition-all cursor-pointer',
+                      'flex flex-col items-center gap-1.5 rounded-xl border py-2.5 text-xs font-medium transition-all active:scale-[0.98] cursor-pointer',
                       active
                         ? 'border-primary bg-accent text-accent-foreground'
                         : 'border-border bg-card text-muted-foreground hover:text-foreground'
@@ -146,7 +177,7 @@ export function SettingsView() {
                     type="button"
                     onClick={() => updateSettings({ accent: a.id })}
                     className={cn(
-                      'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-all cursor-pointer',
+                      'inline-flex h-9 items-center gap-2 rounded-xl border px-3 text-xs font-medium transition-all active:scale-[0.98] cursor-pointer',
                       active
                         ? 'border-primary bg-accent text-foreground ring-1 ring-primary/40'
                         : 'border-border bg-card text-muted-foreground hover:text-foreground'
@@ -171,7 +202,7 @@ export function SettingsView() {
                   type="button"
                   onClick={() => updateSettings({ fontScale: s.id })}
                   className={cn(
-                    'rounded-lg border py-2 text-xs font-medium transition-colors cursor-pointer',
+                    'h-9 rounded-xl border text-xs font-medium transition-all active:scale-[0.98] cursor-pointer',
                     settings.fontScale === s.id
                       ? 'border-primary bg-accent text-accent-foreground'
                       : 'border-border bg-card text-muted-foreground hover:text-foreground'
@@ -188,15 +219,69 @@ export function SettingsView() {
       {/* 2. Notación Matemática y STEM */}
       <DisclosureAccordion
         title="Notación y Precisión STEM"
-        subtitle="Decimales, radianes/grados y notación científica"
+        subtitle="Nivel Estudiante/Experto, decimales, ángulos y notación científica"
         icon={<Sigma className="h-4 w-4" />}
         badge={
           <Badge variant="secondary" className="font-mono text-[11px]">
-            {settings.decimalPlaces} dec. · {settings.angleUnit.toUpperCase()}
+            {settings.experienceLevel === 'student' ? 'Est.' : 'Exp.'} · {settings.decimalPlaces} dec.
           </Badge>
         }
       >
         <div className="space-y-5">
+          {/* Student / Expert profile with real effect on step-by-step accordions */}
+          <div className="space-y-2">
+            <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Perfil de detalle paso a paso
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  {
+                    id: 'student',
+                    label: 'Estudiante',
+                    hint: 'Abre los pasos y despejes automáticamente',
+                    icon: GraduationCap,
+                  },
+                  {
+                    id: 'expert',
+                    label: 'Experto',
+                    hint: 'Vista compacta: solo resultado directo',
+                    icon: Cpu,
+                  },
+                ] as Array<{
+                  id: ExperienceLevel;
+                  label: string;
+                  hint: string;
+                  icon: typeof GraduationCap;
+                }>
+              ).map((item) => {
+                const Icon = item.icon;
+                const active = settings.experienceLevel === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => updateSettings({ experienceLevel: item.id })}
+                    className={cn(
+                      'flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-all active:scale-[0.98] cursor-pointer',
+                      active
+                        ? 'border-primary bg-accent text-foreground'
+                        : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    <span className="flex items-center gap-1.5 text-xs font-semibold">
+                      <Icon className={cn('h-3.5 w-3.5', active && 'text-primary')} />
+                      {item.label}
+                    </span>
+                    <span className="text-[11px] leading-snug text-muted-foreground">
+                      {item.hint}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="space-y-2">
             <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Decimales en resultados
@@ -208,7 +293,7 @@ export function SettingsView() {
                   type="button"
                   onClick={() => updateSettings({ decimalPlaces: dec })}
                   className={cn(
-                    'rounded-lg border py-2 font-mono text-xs font-semibold transition-colors cursor-pointer',
+                    'h-9 rounded-xl border font-mono text-xs font-semibold transition-all active:scale-[0.98] cursor-pointer',
                     settings.decimalPlaces === dec
                       ? 'border-primary bg-accent text-accent-foreground'
                       : 'border-border bg-card text-muted-foreground hover:text-foreground'
@@ -236,7 +321,7 @@ export function SettingsView() {
                   type="button"
                   onClick={() => updateSettings({ angleUnit: u.id })}
                   className={cn(
-                    'rounded-lg border py-2 text-xs font-medium transition-colors cursor-pointer',
+                    'h-9 rounded-xl border text-xs font-medium transition-all active:scale-[0.98] cursor-pointer',
                     settings.angleUnit === u.id
                       ? 'border-primary bg-accent text-accent-foreground'
                       : 'border-border bg-card text-muted-foreground hover:text-foreground'
@@ -248,7 +333,7 @@ export function SettingsView() {
             </div>
           </div>
 
-          <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 px-3.5 py-2.5 cursor-pointer">
+          <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 px-3.5 py-3 cursor-pointer">
             <div>
               <div className="text-xs font-semibold text-foreground">
                 Notación científica automática
@@ -286,7 +371,7 @@ export function SettingsView() {
         icon={<Volume2 className="h-4 w-4" />}
         badge={
           <Badge variant="secondary" className="font-mono text-[11px]">
-            {langShort} · {settings.speechRate.toFixed(1)}×
+            {currentLangObj.short} · {settings.speechRate.toFixed(1)}×
           </Badge>
         }
       >
@@ -295,20 +380,41 @@ export function SettingsView() {
             <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Idioma por defecto
             </label>
-            <select
-              value={language}
-              onChange={(e) => {
-                setLanguage(e.target.value as LanguageCode);
-                toast.success('Idioma predeterminado actualizado');
-              }}
-              className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none cursor-pointer"
+            <ActionMenu
+              align="left"
+              widthClass="w-64"
+              className="w-full"
+              triggerLabel="Idioma por defecto"
+              trigger={
+                <span className="flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-border bg-card px-3.5 text-sm font-medium text-foreground transition-colors hover:border-primary/40">
+                  <span>
+                    <span className="font-mono text-xs font-semibold text-primary">
+                      {currentLangObj.short}
+                    </span>{' '}
+                    · {currentLangObj.name} ({currentLangObj.native})
+                  </span>
+                  <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                </span>
+              }
             >
-              {LANGUAGES.map((l) => (
-                <option key={l.code} value={l.code}>
-                  {l.short} · {l.name} ({l.native})
-                </option>
-              ))}
-            </select>
+              {(close) => (
+                <div className="space-y-0.5">
+                  {LANGUAGES.map((l) => (
+                    <ActionMenuItem
+                      key={l.code}
+                      label={`${l.short} · ${l.name}`}
+                      hint={l.native}
+                      active={l.code === language}
+                      onClick={() => {
+                        setLanguage(l.code);
+                        toast.success('Idioma predeterminado actualizado');
+                        close();
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+            </ActionMenu>
           </div>
 
           <div className="space-y-2">
@@ -327,7 +433,7 @@ export function SettingsView() {
                   type="button"
                   onClick={() => updateSettings({ speechRate: rate })}
                   className={cn(
-                    'rounded-lg border py-1.5 font-mono text-xs font-medium transition-colors cursor-pointer',
+                    'h-9 rounded-xl border font-mono text-xs font-medium transition-all active:scale-[0.98] cursor-pointer',
                     Math.abs(settings.speechRate - rate) < 0.05
                       ? 'border-primary bg-accent text-accent-foreground'
                       : 'border-border bg-card text-muted-foreground hover:text-foreground'
@@ -356,7 +462,7 @@ export function SettingsView() {
             </Button>
           </div>
 
-          <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 px-3.5 py-2.5 cursor-pointer">
+          <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 px-3.5 py-3 cursor-pointer">
             <div>
               <div className="text-xs font-semibold text-foreground">
                 Mostrar botón de Palabra del Día
@@ -380,7 +486,7 @@ export function SettingsView() {
       {/* 4. Datos y Almacenamiento */}
       <DisclosureAccordion
         title="Datos y Almacenamiento"
-        subtitle="Exportación JSON, historial y limpieza de datos"
+        subtitle="Exportación JSON, historial y zona de limpieza segura"
         icon={<Database className="h-4 w-4" />}
         badge={
           <Badge variant="secondary" className="text-[11px]">
@@ -410,48 +516,66 @@ export function SettingsView() {
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Button variant="outline" className="w-full justify-start" onClick={handleExport}>
-              <Download className="h-4 w-4 text-primary" />
-              Exportar respaldo de datos (.json)
-            </Button>
+          <Button variant="outline" className="w-full justify-start" onClick={handleExport}>
+            <Download className="h-4 w-4 text-primary" />
+            Exportar respaldo de datos (.json)
+          </Button>
+
+          {/* Two-step protected Danger Zone */}
+          <div className="space-y-2 rounded-2xl border border-red-500/20 bg-red-500/5 p-3">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-red-600 dark:text-red-400">
+              <AlertTriangle className="h-3.5 w-3.5" />
+              Acciones de limpieza (confirmación en 2 pasos)
+            </div>
 
             <Button
-              variant="outline"
+              variant={pendingConfirm === 'history' ? 'destructive' : 'outline'}
               className="w-full justify-start"
               disabled={history.length === 0}
-              onClick={() => {
-                clearHistory();
-                toast.info('Historial eliminado');
-              }}
+              onClick={() =>
+                runDestructive('history', () => {
+                  clearHistory();
+                  toast.info('Historial eliminado');
+                })
+              }
             >
-              <Trash2 className="h-4 w-4 text-muted-foreground" />
-              Limpiar historial de búsquedas
+              <Trash2 className="h-4 w-4" />
+              {pendingConfirm === 'history'
+                ? '¿Seguro? Pulsa de nuevo para borrar historial'
+                : 'Limpiar historial de búsquedas'}
             </Button>
 
             <Button
-              variant="outline"
+              variant={pendingConfirm === 'favorites' ? 'destructive' : 'outline'}
               className="w-full justify-start"
               disabled={favorites.length === 0}
-              onClick={() => {
-                clearFavorites();
-                toast.info('Favoritos eliminados');
-              }}
+              onClick={() =>
+                runDestructive('favorites', () => {
+                  clearFavorites();
+                  toast.info('Favoritos eliminados');
+                })
+              }
             >
-              <Trash2 className="h-4 w-4 text-rose-500" />
-              Vaciar lista de favoritos
+              <Trash2 className="h-4 w-4" />
+              {pendingConfirm === 'favorites'
+                ? '¿Seguro? Pulsa de nuevo para vaciar favoritos'
+                : 'Vaciar lista de favoritos'}
             </Button>
 
             <Button
-              variant="ghost"
-              className="w-full justify-start text-muted-foreground"
-              onClick={() => {
-                resetSettings();
-                toast.success('Ajustes restablecidos a valores por defecto');
-              }}
+              variant={pendingConfirm === 'reset' ? 'destructive' : 'ghost'}
+              className="w-full justify-start"
+              onClick={() =>
+                runDestructive('reset', () => {
+                  resetSettings();
+                  toast.success('Ajustes restablecidos a valores por defecto');
+                })
+              }
             >
               <RotateCcw className="h-4 w-4" />
-              Restablecer ajustes de fábrica
+              {pendingConfirm === 'reset'
+                ? '¿Seguro? Pulsa de nuevo para restablecer'
+                : 'Restablecer ajustes de fábrica'}
             </Button>
           </div>
         </div>

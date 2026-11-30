@@ -80,7 +80,7 @@ export function SolutionsTab() {
     phVal < 6.8 ? 'Ácido' : phVal > 7.2 ? 'Básico (Alcalino)' : 'Neutro';
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="mx-auto max-w-3xl space-y-4">
       {/* Focused Tool Selector */}
       <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-border bg-muted/50 p-1">
         {(

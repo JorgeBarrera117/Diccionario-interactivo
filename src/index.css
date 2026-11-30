@@ -146,6 +146,14 @@ html[data-font-scale="large"] {
   scrollbar-width: none;
 }
 
+/* Subtle right-edge scroll hint for horizontally scrollable tab strips on compact screens */
+@media (max-width: 767px) {
+  .scroll-fade-x {
+    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 22px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 22px), transparent 100%);
+  }
+}
+
 /* MathLive 2D Photomath-style field integration */
 math-field {
   display: block;

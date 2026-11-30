@@ -92,7 +92,9 @@ interface PhysicsSolution {
 }
 
 export function PhysicsView() {
-  const { decimalPlaces, scientificNotation } = useAppStore((s) => s.settings);
+  const { decimalPlaces, scientificNotation, experienceLevel } = useAppStore(
+    (s) => s.settings
+  );
 
   const [subTab, setSubTab] = useState<PhysicsSubTab>('formulas');
   const [nlpText, setNlpText] = useState('');
@@ -229,7 +231,7 @@ export function PhysicsView() {
   return (
     <div className="animate-section-in space-y-5">
       {/* Sub-navigation */}
-      <div className="no-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border bg-muted/60 p-1">
+      <div className="no-scrollbar scroll-fade-x inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border bg-muted/60 p-1">
         {(
           [
             { id: 'formulas', label: 'Fórmulas y Despejes', icon: Atom },
@@ -334,37 +336,64 @@ export function PhysicsView() {
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                {formula.vars.map((v) => (
-                  <div key={v.key} className="space-y-1.5">
-                    <label className="flex items-center justify-between text-xs font-medium text-muted-foreground">
-                      <span className="flex items-center gap-1.5">
-                        <span>{v.label}</span>
-                        <span className="text-foreground">
-                          <KatexMath tex={`(${varSymbolTex(v.key)})`} />
-                        </span>
-                      </span>
-                      {v.unit && (
-                        <span className="text-primary">
-                          <KatexMath tex={unitToLatex(v.unit)} />
-                        </span>
-                      )}
-                    </label>
-                    <Input
-                      type="text"
-                      value={values[v.key] ?? ''}
-                      onFocus={() => setActiveVarKey(v.key)}
-                      onChange={(e) =>
-                        setValues((prev) => ({ ...prev, [v.key]: e.target.value }))
-                      }
-                      placeholder={
-                        v.defaultVal !== undefined
-                          ? `Por defecto: ${v.defaultVal}`
-                          : 'Deja 1 vacío para despejar'
-                      }
-                      className="h-11 rounded-xl font-mono text-sm"
-                    />
-                  </div>
-                ))}
+                {(() => {
+                  const emptyKeys = formula.vars
+                    .filter((item) => !values[item.key]?.trim())
+                    .map((item) => item.key);
+                  const detectedTarget =
+                    emptyKeys.length === 1 ? emptyKeys[0] : null;
+                  return formula.vars.map((v) => {
+                    const isTarget = detectedTarget === v.key;
+                    return (
+                      <div key={v.key} className="space-y-1.5">
+                        <label className="flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <span className="truncate">{v.label}</span>
+                            <span className="shrink-0 text-foreground">
+                              <KatexMath tex={`(${varSymbolTex(v.key)})`} />
+                            </span>
+                          </span>
+                          <span className="flex shrink-0 items-center gap-1.5">
+                            {isTarget && (
+                              <span className="rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                                Incógnita
+                              </span>
+                            )}
+                            {v.unit && (
+                              <span className="text-primary">
+                                <KatexMath tex={unitToLatex(v.unit)} />
+                              </span>
+                            )}
+                          </span>
+                        </label>
+                        <Input
+                          type="text"
+                          inputMode="decimal"
+                          value={values[v.key] ?? ''}
+                          onFocus={() => setActiveVarKey(v.key)}
+                          onChange={(e) =>
+                            setValues((prev) => ({
+                              ...prev,
+                              [v.key]: e.target.value,
+                            }))
+                          }
+                          placeholder={
+                            isTarget
+                              ? 'Se despejará automáticamente'
+                              : v.defaultVal !== undefined
+                                ? `Por defecto: ${v.defaultVal}`
+                                : 'Ej: 12.5, 1/2, 3*10^8'
+                          }
+                          className={cn(
+                            'h-11 font-mono text-sm',
+                            isTarget &&
+                              'border-dashed border-primary/60 bg-accent/25 placeholder:text-primary/70'
+                          )}
+                        />
+                      </div>
+                    );
+                  });
+                })()}
               </div>
 
               <ScientificMiniBar
@@ -430,6 +459,8 @@ export function PhysicsView() {
               </Card>
 
               <DisclosureAccordion
+                key={`${experienceLevel}-${solution.valueTex}`}
+                defaultOpen={experienceLevel === 'student'}
                 title="Ver despeje y sustitución"
                 icon={<ListOrdered className="h-4 w-4" />}
               >

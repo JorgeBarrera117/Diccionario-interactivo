@@ -13,6 +13,7 @@ import {
   type AlgebraResult,
 } from './algebraSolver';
 import { latexToAsciiMath } from '@/lib/mathFormat';
+import { useAppStore } from '@/store/useAppStore';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -23,7 +24,6 @@ import {
   ActionMenuItem,
   DisclosureAccordion,
 } from '@/components/ui/disclosure';
-import { cn } from '@/lib/utils';
 
 const MODES: Array<{
   id: AlgebraMode;
@@ -99,6 +99,7 @@ interface AlgebraTabProps {
 }
 
 export function AlgebraTab({ onSendToGraph }: AlgebraTabProps) {
+  const experienceLevel = useAppStore((s) => s.settings.experienceLevel);
   const [mode, setMode] = useState<AlgebraMode>('solve');
   const [latex, setLatex] = useState('x^{2} - 5x + 6 = 0');
   const [loading, setLoading] = useState(false);
@@ -129,41 +130,47 @@ export function AlgebraTab({ onSendToGraph }: AlgebraTabProps) {
     <div className="mx-auto max-w-3xl space-y-4">
       <Card>
         <CardContent className="space-y-4 p-4 sm:p-6">
-          {/* Compact Operation Strip + Examples Dropdown */}
+          {/* Clean Single-Row Operation Picker + Examples Dropdown (no double tab bars) */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border bg-muted/50 p-1">
-              {MODES.map((m) => {
-                const active = mode === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => {
-                      setMode(m.id);
-                      setLatex(m.examples[0].latex);
-                      setResult(null);
-                      setError(null);
-                    }}
-                    className={cn(
-                      'inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all cursor-pointer',
-                      active
-                        ? 'bg-card text-foreground shadow-2xs ring-1 ring-border'
-                        : 'text-muted-foreground hover:text-foreground'
-                    )}
-                  >
-                    <KatexMath tex={m.badgeTex} className="text-[11px] text-primary" />
-                    <span>{m.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <ActionMenu
+              align="left"
+              widthClass="w-60"
+              triggerLabel="Seleccionar operación algebraica"
+              trigger={
+                <span className="inline-flex h-9 items-center gap-2 rounded-xl border border-primary/35 bg-accent/50 px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent cursor-pointer">
+                  <KatexMath tex={currentMode.badgeTex} className="text-primary" />
+                  <span>{currentMode.label}</span>
+                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                </span>
+              }
+            >
+              {(close) => (
+                <div className="space-y-0.5">
+                  {MODES.map((m) => (
+                    <ActionMenuItem
+                      key={m.id}
+                      label={m.label}
+                      hint={<KatexMath tex={m.badgeTex} className="text-primary" />}
+                      active={mode === m.id}
+                      onClick={() => {
+                        setMode(m.id);
+                        setLatex(m.examples[0].latex);
+                        setResult(null);
+                        setError(null);
+                        close();
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+            </ActionMenu>
 
             <ActionMenu
               align="right"
               widthClass="w-68"
               triggerLabel="Ejercicios de ejemplo"
               trigger={
-                <span className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground cursor-pointer">
+                <span className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground cursor-pointer">
                   <Lightbulb className="h-3.5 w-3.5 text-primary" />
                   Ejemplos
                   <ChevronDown className="h-3 w-3" />
@@ -244,6 +251,8 @@ export function AlgebraTab({ onSendToGraph }: AlgebraTabProps) {
 
           {result.steps.length > 0 && (
             <DisclosureAccordion
+              key={`${experienceLevel}-${result.summaryTex}`}
+              defaultOpen={experienceLevel === 'student'}
               title="Procedimiento paso a paso"
               subtitle="Expande para ver el desarrollo detallado"
               icon={<ListOrdered className="h-4 w-4" />}

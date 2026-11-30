@@ -90,6 +90,7 @@ export function DictionaryView() {
   const showWordOfDay = useAppStore((s) => s.settings.showWordOfDay);
   const speechRate = useAppStore((s) => s.settings.speechRate);
   const favorites = useAppStore((s) => s.favorites);
+  const favoriteLangs = useAppStore((s) => s.favoriteLangs);
   const toggleFavorite = useAppStore((s) => s.toggleFavorite);
   const removeFavorite = useAppStore((s) => s.removeFavorite);
   const addHistory = useAppStore((s) => s.addHistory);
@@ -122,6 +123,7 @@ export function DictionaryView() {
 
   // Dedicated saved-word reader inside Favorites (separate from Dictionary search)
   const [selectedFavWord, setSelectedFavWord] = useState<string | null>(null);
+  const [favEntryLang, setFavEntryLang] = useState<LanguageCode>(language);
   const [favEntry, setFavEntry] = useState<DictionaryEntry | null>(null);
   const [favImageUrl, setFavImageUrl] = useState<string | null>(null);
   const [favImageFailed, setFavImageFailed] = useState(false);
@@ -129,11 +131,14 @@ export function DictionaryView() {
   const [favError, setFavError] = useState<string | null>(null);
 
   const openFavoriteDetail = useCallback(
-    async (rawWord: string) => {
+    async (rawWord: string, langOverride?: LanguageCode) => {
       const clean = rawWord.trim();
       if (!clean) return;
+      const targetLang =
+        langOverride ?? favoriteLangs[clean.toLowerCase()] ?? language;
       setStudyMode(false);
       setSelectedFavWord(clean);
+      setFavEntryLang(targetLang);
       setFavError(null);
       setFavLoading(true);
       setFavEntry(null);
@@ -142,8 +147,8 @@ export function DictionaryView() {
 
       try {
         const [dictEntry, img] = await Promise.all([
-          fetchDictionary(clean, language),
-          fetchWordImage(clean, language),
+          fetchDictionary(clean, targetLang),
+          fetchWordImage(clean, targetLang),
         ]);
         setFavEntry(dictEntry);
         setFavImageUrl(img);
@@ -156,7 +161,7 @@ export function DictionaryView() {
           msg.includes('no encontrada')
         ) {
           setFavError(
-            `No se encontró "${clean}" en el idioma activo (${language.toUpperCase()}). Cambia el idioma en el Diccionario si fue guardada en otro idioma.`
+            `No se encontró "${clean}" en ${targetLang.toUpperCase()}.`
           );
         } else {
           setFavError(msg);
@@ -165,7 +170,7 @@ export function DictionaryView() {
         setFavLoading(false);
       }
     },
-    [language]
+    [language, favoriteLangs]
   );
 
   const sortedFavorites = useMemo(
@@ -183,12 +188,14 @@ export function DictionaryView() {
 
   const safeCardIdx = favorites.length > 0 ? cardIdx % favorites.length : 0;
   const activeFlashWord = favorites[safeCardIdx] ?? '';
+  const activeFlashLang =
+    favoriteLangs[activeFlashWord.toLowerCase()] ?? language;
 
   useEffect(() => {
     if (!favOpen || !studyMode || !activeFlashWord || !revealed) return;
     let cancelled = false;
     setCardDef('Buscando definición...');
-    fetchDictionary(activeFlashWord, language)
+    fetchDictionary(activeFlashWord, activeFlashLang)
       .then((res) => {
         if (!cancelled) {
           setCardDef(
@@ -197,12 +204,12 @@ export function DictionaryView() {
         }
       })
       .catch(() => {
-        if (!cancelled) setCardDef('No se encontró definición en el idioma actual.');
+        if (!cancelled) setCardDef('No se encontró definición en el idioma guardado.');
       });
     return () => {
       cancelled = true;
     };
-  }, [favOpen, studyMode, activeFlashWord, revealed, language]);
+  }, [favOpen, studyMode, activeFlashWord, activeFlashLang, revealed]);
 
   const [listening, setListening] = useState(false);
   const stopVoiceRef = useRef<(() => void) | null>(null);
@@ -347,23 +354,34 @@ export function DictionaryView() {
     );
   };
 
-  const handlePronounce = (wordEntry: DictionaryEntry) => {
+  const handlePronounce = (wordEntry: DictionaryEntry, langCode: LanguageCode = language) => {
     const audioUrl = wordEntry.phonetics.find((p) => p.audio)?.audio;
     if (audioUrl) {
       const audio = new Audio(audioUrl);
       audio.play().catch(() => {
-        speakText(wordEntry.word, language, speechRate);
+        speakText(wordEntry.word, langCode, speechRate);
       });
       return;
     }
-    const ok = speakText(wordEntry.word, language, speechRate);
+    const ok = speakText(wordEntry.word, langCode, speechRate);
     if (!ok) toast.error('Tu navegador no soporta síntesis de voz.');
   };
 
-  const handleToggleFav = (word: string) => {
-    const added = toggleFavorite(word);
-    if (added) toast.success(`"${word}" guardada en favoritos`);
-    else toast.info(`"${word}" eliminada de favoritos`);
+  const handleToggleFav = (word: string, langCode: LanguageCode = language) => {
+    const prevLang = favoriteLangs[word.toLowerCase()] ?? langCode;
+    const added = toggleFavorite(word, langCode);
+    if (added) {
+      toast.success(`"${word}" guardada en favoritos`);
+    } else {
+      toast.info(`"${word}" eliminada de favoritos`, {
+        action: {
+          label: 'Deshacer',
+          onClick: () => {
+            toggleFavorite(word, prevLang);
+          },
+        },
+      });
+    }
   };
 
   const isFav = (word: string) =>
@@ -376,8 +394,11 @@ export function DictionaryView() {
     imgSrc: string | null,
     imgBroken: boolean,
     onImgBroken: () => void,
-    onRelatedClick: (relatedWord: string) => void
-  ) => (
+    onRelatedClick: (relatedWord: string) => void,
+    entryLang: LanguageCode = language
+  ) => {
+    const entryLangObj = LANGUAGES.find((l) => l.code === entryLang) ?? currentLangObj;
+    return (
     <Card className="overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border p-5 sm:p-6">
         <div className="space-y-1.5">
@@ -385,7 +406,7 @@ export function DictionaryView() {
             <h1 className="font-serif text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
               {wordEntry.word}
             </h1>
-            <Badge>{currentLangObj.name}</Badge>
+            <Badge>{entryLangObj.name}</Badge>
           </div>
 
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -395,8 +416,8 @@ export function DictionaryView() {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => handlePronounce(wordEntry)}
-              className="h-7 gap-1.5 px-2 text-xs"
+              onClick={() => handlePronounce(wordEntry, entryLang)}
+              className="h-8 gap-1.5 px-2.5 text-xs"
             >
               <Volume2 className="h-3.5 w-3.5 text-primary" />
               Escuchar
@@ -408,7 +429,7 @@ export function DictionaryView() {
           <Button
             variant={isFav(wordEntry.word) ? 'secondary' : 'outline'}
             size="icon"
-            onClick={() => handleToggleFav(wordEntry.word)}
+            onClick={() => handleToggleFav(wordEntry.word, entryLang)}
             aria-label={isFav(wordEntry.word) ? 'Quitar de favoritos' : 'Guardar en favoritos'}
             title={isFav(wordEntry.word) ? 'Guardada' : 'Guardar'}
           >
@@ -437,7 +458,7 @@ export function DictionaryView() {
                   label="Traducir palabra"
                   onClick={() => {
                     close();
-                    openInTranslator(wordEntry.word, language);
+                    openInTranslator(wordEntry.word, entryLang);
                   }}
                 />
                 <ActionMenuItem
@@ -454,7 +475,7 @@ export function DictionaryView() {
                   label={isFav(wordEntry.word) ? 'Quitar de favoritos' : 'Guardar en favoritos'}
                   onClick={() => {
                     close();
-                    handleToggleFav(wordEntry.word);
+                    handleToggleFav(wordEntry.word, entryLang);
                   }}
                 />
               </div>
@@ -569,7 +590,8 @@ export function DictionaryView() {
         })}
       </CardContent>
     </Card>
-  );
+    );
+  };
 
   /* Dedicated Full-Space Favorites & Study Sub-View inside Dictionary */
   if (favOpen) {
@@ -718,7 +740,8 @@ export function DictionaryView() {
                 favImageUrl,
                 favImageFailed,
                 () => setFavImageFailed(true),
-                (related) => void openFavoriteDetail(related)
+                (related) => void openFavoriteDetail(related, favEntryLang),
+                favEntryLang
               )}
           </div>
         ) : favorites.length === 0 ? (
@@ -734,7 +757,7 @@ export function DictionaryView() {
               <Button
                 variant="outline"
                 size="sm"
-                className="mt-4 rounded-xl"
+                className="mt-4"
                 onClick={() => setFavOpen(false)}
               >
                 Ir a buscar palabras
@@ -745,13 +768,18 @@ export function DictionaryView() {
           <Card className="mx-auto max-w-2xl border-primary/25">
             <CardContent className="space-y-6 p-6 text-center sm:p-10">
               <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>
-                  Tarjeta {safeCardIdx + 1} de {favorites.length}
+                <span className="flex items-center gap-2">
+                  <span>
+                    Tarjeta {safeCardIdx + 1} de {favorites.length}
+                  </span>
+                  <Badge variant="secondary" className="font-mono text-[10px] uppercase">
+                    {activeFlashLang}
+                  </Badge>
                 </span>
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => speakText(activeFlashWord, language, speechRate)}
+                  onClick={() => speakText(activeFlashWord, activeFlashLang, speechRate)}
                 >
                   <Volume2 className="h-3.5 w-3.5 text-primary" />
                   Escuchar
@@ -809,7 +837,7 @@ export function DictionaryView() {
                 value={favFilter}
                 onChange={(e) => setFavFilter(e.target.value)}
                 placeholder="Filtrar palabras guardadas..."
-                className="h-11 rounded-2xl pl-10 pr-9"
+                className="h-11 pl-10 pr-9"
               />
               {favFilter && (
                 <button
@@ -831,63 +859,74 @@ export function DictionaryView() {
               </Card>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredFavorites.map((word) => (
-                  <Card
-                    key={word}
-                    className="group transition-colors hover:border-primary/40"
-                  >
-                    <CardContent className="flex items-center justify-between gap-2 p-4">
-                      <button
-                        type="button"
-                        onClick={() => void openFavoriteDetail(word)}
-                        className="min-w-0 flex-1 text-left cursor-pointer"
-                      >
-                        <div className="truncate font-serif text-lg font-semibold text-foreground transition-colors group-hover:text-primary">
-                          {word}
-                        </div>
-                        <span className="text-[11px] text-muted-foreground">
-                          Ver significado →
-                        </span>
-                      </button>
+                {filteredFavorites.map((word) => {
+                  const wordLang = favoriteLangs[word.toLowerCase()] ?? language;
+                  return (
+                    <Card
+                      key={word}
+                      className="group transition-colors hover:border-primary/40"
+                    >
+                      <CardContent className="flex items-center justify-between gap-2 p-4">
+                        <button
+                          type="button"
+                          onClick={() => void openFavoriteDetail(word, wordLang)}
+                          className="min-w-0 flex-1 text-left cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="truncate font-serif text-lg font-semibold text-foreground transition-colors group-hover:text-primary">
+                              {word}
+                            </span>
+                            <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-muted-foreground">
+                              {wordLang}
+                            </span>
+                          </div>
+                          <span className="text-[11px] text-muted-foreground">
+                            Ver significado →
+                          </span>
+                        </button>
 
-                      <div className="flex shrink-0 items-center gap-0.5">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8"
-                          onClick={() => speakText(word, language, speechRate)}
-                          title="Escuchar"
-                        >
-                          <Volume2 className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8"
-                          onClick={() => {
-                            setFavOpen(false);
-                            openInTranslator(word, language);
-                          }}
-                          title="Traducir"
-                        >
-                          <Languages className="h-4 w-4 text-primary" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 hover:text-red-500"
-                          onClick={() => {
-                            removeFavorite(word);
-                            toast.info(`"${word}" eliminada de favoritos`);
-                          }}
-                          title="Eliminar"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => speakText(word, wordLang, speechRate)}
+                            title="Escuchar"
+                          >
+                            <Volume2 className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => {
+                              setFavOpen(false);
+                              openInTranslator(word, wordLang);
+                            }}
+                            title="Traducir"
+                          >
+                            <Languages className="h-4 w-4 text-primary" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="hover:text-red-500"
+                            onClick={() => {
+                              removeFavorite(word);
+                              toast.info(`"${word}" eliminada de favoritos`, {
+                                action: {
+                                  label: 'Deshacer',
+                                  onClick: () => toggleFavorite(word, wordLang),
+                                },
+                              });
+                            }}
+                            title="Eliminar"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -1043,10 +1082,10 @@ export function DictionaryView() {
               <button
                 type="button"
                 onClick={() => setWodOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-primary/25 bg-accent/50 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-accent cursor-pointer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-primary/25 bg-accent/50 px-3 text-xs font-medium text-foreground transition-all active:scale-[0.98] hover:border-primary/50 hover:bg-accent cursor-pointer"
               >
-                <Sparkles className="h-3.5 w-3.5 text-primary" />
-                <span className="text-muted-foreground">Palabra del día:</span>
+                <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
+                <span className="hidden text-muted-foreground sm:inline">Palabra del día:</span>
                 <span className="font-serif font-semibold text-primary">{dailyWord}</span>
               </button>
             )}
@@ -1056,7 +1095,7 @@ export function DictionaryView() {
               widthClass="w-56"
               triggerLabel="Palabras sugeridas"
               trigger={
-                <span className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground cursor-pointer">
+                <span className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground cursor-pointer">
                   <Lightbulb className="h-3.5 w-3.5 text-primary" />
                   Sugerencias ({currentLangObj.short})
                 </span>
@@ -1092,7 +1131,7 @@ export function DictionaryView() {
               setSelectedFavWord(null);
               setFavOpen(true);
             }}
-            className="h-8 gap-1.5 rounded-xl text-xs"
+            className="gap-1.5"
           >
             <Heart
               className={cn(

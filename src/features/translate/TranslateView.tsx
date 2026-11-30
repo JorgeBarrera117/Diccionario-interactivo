@@ -13,6 +13,7 @@ import {
   MoreVertical,
   ChevronDown,
   Search,
+  ClipboardPaste,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { LANGUAGES } from '@/services/dictionary';
@@ -46,9 +47,11 @@ export function TranslateView() {
   const [copied, setCopied] = useState(false);
   const [savedOpen, setSavedOpen] = useState(false);
   const [savedFilter, setSavedFilter] = useState('');
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
 
   const savedTranslations = useAppStore((s) => s.savedTranslations);
   const toggleSavedTranslation = useAppStore((s) => s.toggleSavedTranslation);
+  const restoreSavedTranslation = useAppStore((s) => s.restoreSavedTranslation);
   const removeSavedTranslation = useAppStore((s) => s.removeSavedTranslation);
   const requestedTranslation = useAppStore((s) => s.requestedTranslation);
   const clearRequestedTranslation = useAppStore((s) => s.clearRequestedTranslation);
@@ -228,80 +231,115 @@ export function TranslateView() {
               </Card>
             ) : (
               <div className="grid gap-3.5 md:grid-cols-2">
-                {filteredSaved.map((item) => (
-                  <Card
-                    key={item.id}
-                    className="flex flex-col justify-between transition-colors hover:border-primary/40"
-                  >
-                    <CardContent className="flex h-full flex-col justify-between gap-4 p-4 sm:p-5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSourceLang(item.sourceLang);
-                          setTargetLang(item.targetLang);
-                          setSourceText(item.sourceText);
-                          setSavedOpen(false);
-                        }}
-                        className="min-w-0 flex-1 space-y-2 text-left cursor-pointer"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <Badge variant="secondary" className="font-mono text-[10px] uppercase">
-                            {item.sourceLang} → {item.targetLang}
-                          </Badge>
-                          <span className="text-[11px] text-primary">
-                            Cargar en traductor →
-                          </span>
+                {filteredSaved.map((item) => {
+                  const isLong =
+                    item.sourceText.length > 140 || item.translatedText.length > 140;
+                  const expanded = Boolean(expandedIds[item.id]);
+                  return (
+                    <Card
+                      key={item.id}
+                      className="flex flex-col justify-between transition-colors hover:border-primary/40"
+                    >
+                      <CardContent className="flex h-full flex-col justify-between gap-3.5 p-4 sm:p-5">
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <Badge variant="secondary" className="font-mono text-[10px] uppercase">
+                              {item.sourceLang} → {item.targetLang}
+                            </Badge>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSourceLang(item.sourceLang);
+                                setTargetLang(item.targetLang);
+                                setSourceText(item.sourceText);
+                                setSavedOpen(false);
+                              }}
+                              className="text-xs font-medium text-primary hover:underline cursor-pointer"
+                            >
+                              Cargar en traductor →
+                            </button>
+                          </div>
+                          <p
+                            className={cn(
+                              'whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground',
+                              !expanded && 'line-clamp-3'
+                            )}
+                          >
+                            {item.sourceText}
+                          </p>
+                          <p
+                            className={cn(
+                              'whitespace-pre-wrap border-t border-border/60 pt-2 text-sm font-medium leading-relaxed text-foreground',
+                              !expanded && 'line-clamp-3'
+                            )}
+                          >
+                            {item.translatedText}
+                          </p>
+                          {isLong && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedIds((prev) => ({
+                                  ...prev,
+                                  [item.id]: !expanded,
+                                }))
+                              }
+                              className="text-xs font-medium text-primary hover:underline cursor-pointer"
+                            >
+                              {expanded ? 'Ver menos' : 'Ver texto completo'}
+                            </button>
+                          )}
                         </div>
-                        <p className="whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
-                          {item.sourceText}
-                        </p>
-                        <p className="whitespace-pre-wrap border-t border-border/60 pt-2 text-sm font-medium leading-relaxed text-foreground">
-                          {item.translatedText}
-                        </p>
-                      </button>
 
-                      <div className="flex items-center justify-end gap-1 border-t border-border/60 pt-2.5">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 gap-1 text-xs"
-                          onClick={() =>
-                            speakText(item.translatedText, item.targetLang, speechRate)
-                          }
-                          title="Escuchar traducción"
-                        >
-                          <Volume2 className="h-3.5 w-3.5" />
-                          Escuchar
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 gap-1 text-xs"
-                          onClick={() => {
-                            void navigator.clipboard.writeText(item.translatedText);
-                            toast.success('Traducción copiada');
-                          }}
-                          title="Copiar traducción"
-                        >
-                          <Copy className="h-3.5 w-3.5" />
-                          Copiar
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 hover:text-red-500"
-                          onClick={() => {
-                            removeSavedTranslation(item.id);
-                            toast.info('Traducción eliminada');
-                          }}
-                          title="Eliminar"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                        <div className="flex items-center justify-end gap-1 border-t border-border/60 pt-2.5">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-9 gap-1 text-xs"
+                            onClick={() =>
+                              speakText(item.translatedText, item.targetLang, speechRate)
+                            }
+                            title="Escuchar traducción"
+                          >
+                            <Volume2 className="h-3.5 w-3.5" />
+                            Escuchar
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-9 gap-1 text-xs"
+                            onClick={() => {
+                              void navigator.clipboard.writeText(item.translatedText);
+                              toast.success('Traducción copiada');
+                            }}
+                            title="Copiar traducción"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                            Copiar
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="hover:text-red-500"
+                            onClick={() => {
+                              const backup = item;
+                              removeSavedTranslation(item.id);
+                              toast.info('Traducción eliminada', {
+                                action: {
+                                  label: 'Deshacer',
+                                  onClick: () => restoreSavedTranslation(backup),
+                                },
+                              });
+                            }}
+                            title="Eliminar"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -475,6 +513,24 @@ export function TranslateView() {
                 {wordCount} {wordCount === 1 ? 'palabra' : 'palabras'} · {sourceText.length}/5000
               </span>
               <div className="flex items-center gap-1">
+                {!sourceText && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={async () => {
+                      try {
+                        const clip = await navigator.clipboard.readText();
+                        if (clip.trim()) setSourceText(clip.slice(0, 5000));
+                      } catch {
+                        toast.error('No se pudo leer el portapapeles');
+                      }
+                    }}
+                    title="Pegar del portapapeles"
+                  >
+                    <ClipboardPaste className="h-3.5 w-3.5 text-primary" />
+                    Pegar
+                  </Button>
+                )}
                 {sourceText && (
                   <>
                     <Button

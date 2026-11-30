@@ -259,7 +259,7 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
   };
 
   return (
-    <Card>
+    <Card className="mx-auto max-w-5xl">
       <CardContent className="space-y-3.5 p-4 sm:p-5">
         {/* Primary Typing Stage */}
         <MathFormulaInput
@@ -269,93 +269,87 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
           placeholder="Ingresa funciones (separa varias con ;)..."
         />
 
-        {/* Compact Legend + Examples Menu + Zoom */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <ActionMenu
-              align="left"
-              widthClass="w-64"
-              triggerLabel="Ejemplos de gráficas"
-              trigger={
-                <span className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground cursor-pointer">
-                  <Lightbulb className="h-3.5 w-3.5 text-primary" />
-                  Ejemplos
-                  <ChevronDown className="h-3 w-3" />
-                </span>
-              }
-            >
-              {(close) => (
-                <div className="space-y-0.5">
-                  {PRESETS.map((p) => (
-                    <ActionMenuItem
-                      key={p.label}
-                      label={<KatexMath tex={p.latex} />}
-                      hint={p.label}
-                      onClick={() => {
-                        setLatexInput(p.latex);
-                        close();
-                      }}
-                    />
-                  ))}
-                </div>
-              )}
-            </ActionMenu>
-
-            {activeExpressions.map((ex, i) => {
-              const color = CURVE_COLORS[i % CURVE_COLORS.length];
-              const tex = ex.includes('=')
-                ? exprToLatex(ex)
-                : `f_${i + 1}(x) = ${exprToLatex(ex)}`;
-              return (
-                <div
-                  key={`${ex}-${i}`}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-muted/40 px-2.5 text-xs"
-                >
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: color }}
+        {/* Compact Legend + Examples Menu */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <ActionMenu
+            align="left"
+            widthClass="w-64"
+            triggerLabel="Ejemplos de gráficas"
+            trigger={
+              <span className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground cursor-pointer">
+                <Lightbulb className="h-3.5 w-3.5 text-primary" />
+                Ejemplos
+                <ChevronDown className="h-3 w-3" />
+              </span>
+            }
+          >
+            {(close) => (
+              <div className="space-y-0.5">
+                {PRESETS.map((p) => (
+                  <ActionMenuItem
+                    key={p.label}
+                    label={<KatexMath tex={p.latex} />}
+                    hint={p.label}
+                    onClick={() => {
+                      setLatexInput(p.latex);
+                      close();
+                    }}
                   />
-                  <KatexMath tex={tex} />
-                </div>
-              );
-            })}
-          </div>
+                ))}
+              </div>
+            )}
+          </ActionMenu>
 
-          <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-8 w-8 rounded-xl"
-              onClick={() => zoom(0.75)}
-              title="Acercar"
-            >
-              <ZoomIn className="h-3.5 w-3.5" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-8 w-8 rounded-xl"
-              onClick={() => zoom(1.33)}
-              title="Alejar"
-            >
-              <ZoomOut className="h-3.5 w-3.5" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-8 w-8 rounded-xl"
-              onClick={() => setRange({ xMin: -10, xMax: 10, yMin: -6, yMax: 6 })}
-              title="Restablecer vista"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </Button>
-          </div>
+          {activeExpressions.map((ex, i) => {
+            const color = CURVE_COLORS[i % CURVE_COLORS.length];
+            const tex = ex.includes('=')
+              ? exprToLatex(ex)
+              : `f_${i + 1}(x) = ${exprToLatex(ex)}`;
+            return (
+              <div
+                key={`${ex}-${i}`}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-muted/40 px-2.5 text-xs"
+              >
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: color }}
+                />
+                <KatexMath tex={tex} />
+              </div>
+            );
+          })}
         </div>
 
         {error && <p className="text-xs font-medium text-red-500">{error}</p>}
 
-        {/* Interactive Graph Canvas */}
+        {/* Interactive Graph Canvas with Floating Zoom Overlay */}
         <div className="relative overflow-hidden rounded-2xl border border-border">
+          <div className="absolute top-3 right-3 z-10 flex items-center gap-1 rounded-xl border border-border bg-card/90 p-1 shadow-sm backdrop-blur-xs">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => zoom(0.75)}
+              title="Acercar"
+            >
+              <ZoomIn className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => zoom(1.33)}
+              title="Alejar"
+            >
+              <ZoomOut className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setRange({ xMin: -10, xMax: 10, yMin: -6, yMax: 6 })}
+              title="Restablecer vista"
+            >
+              <RotateCcw className="h-4 w-4" />
+            </Button>
+          </div>
           <canvas
             ref={canvasRef}
             className="h-[240px] w-full touch-none cursor-grab active:cursor-grabbing sm:h-[340px] lg:h-[420px] xl:h-[480px]"

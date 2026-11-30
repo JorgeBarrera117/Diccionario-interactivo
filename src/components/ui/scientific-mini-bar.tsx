@@ -81,7 +81,7 @@ export function ScientificMiniBar({
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer',
+          'inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-all active:scale-[0.98] cursor-pointer',
           open
             ? 'border-primary/40 bg-accent text-primary'
             : 'border-border bg-muted/40 text-muted-foreground hover:border-primary/30 hover:text-foreground'
@@ -107,7 +107,7 @@ export function ScientificMiniBar({
               title={k.title ?? k.id}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => onInsert(k.insert)}
-              className="inline-flex h-8 items-center justify-center rounded-lg border border-border bg-card px-2.5 text-xs text-foreground transition-colors hover:border-primary/50 hover:bg-accent hover:text-accent-foreground active:scale-95 cursor-pointer"
+              className="inline-flex h-9 items-center justify-center rounded-xl border border-border bg-card px-2.5 text-xs text-foreground transition-colors hover:border-primary/50 hover:bg-accent hover:text-accent-foreground active:scale-95 cursor-pointer"
             >
               <KatexMath tex={k.tex} />
             </button>

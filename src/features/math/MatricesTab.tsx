@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import * as math from 'mathjs';
-import { AlertCircle, ChevronDown, Info } from 'lucide-react';
+import { AlertCircle, ChevronDown, Info, RotateCcw } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { formatResultNumber, parseNumericOrMath } from '@/lib/mathFormat';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { KatexMath } from '@/components/ui/katex-math';
 import {
   ScientificMiniBar,
@@ -54,7 +55,9 @@ function matrixToLatex(m: number[][], decimals: number, sci: boolean): string {
 }
 
 export function MatricesTab() {
-  const { decimalPlaces, scientificNotation } = useAppStore((s) => s.settings);
+  const { decimalPlaces, scientificNotation, experienceLevel } = useAppStore(
+    (s) => s.settings
+  );
 
   const [size, setSize] = useState<2 | 3>(2);
   const [matA, setMatA] = useState<string[][]>(() =>
@@ -191,35 +194,52 @@ export function MatricesTab() {
               ))}
             </div>
 
-            <ActionMenu
-              align="right"
-              widthClass="w-56"
-              triggerLabel="Seleccionar operación matricial"
-              trigger={
-                <span className="inline-flex h-9 items-center gap-2 rounded-xl border border-primary/35 bg-accent/50 px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent cursor-pointer">
-                  <KatexMath tex={activeOp.tex} className="text-primary" />
-                  <span>{activeOp.label}</span>
-                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-                </span>
-              }
-            >
-              {(close) => (
-                <div className="space-y-0.5">
-                  {OPS.map((o) => (
-                    <ActionMenuItem
-                      key={o.id}
-                      label={<KatexMath tex={o.tex} />}
-                      hint={o.label}
-                      active={op === o.id}
-                      onClick={() => {
-                        setOp(o.id);
-                        close();
-                      }}
-                    />
-                  ))}
-                </div>
-              )}
-            </ActionMenu>
+            <div className="flex items-center gap-1.5">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const idGrid = makeGrid(size, []);
+                  setMatA(idGrid);
+                  setMatB(idGrid);
+                }}
+                title="Restablecer a matriz identidad"
+                className="gap-1.5"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Identidad</span>
+              </Button>
+
+              <ActionMenu
+                align="right"
+                widthClass="w-56"
+                triggerLabel="Seleccionar operación matricial"
+                trigger={
+                  <span className="inline-flex h-9 items-center gap-2 rounded-xl border border-primary/35 bg-accent/50 px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent cursor-pointer">
+                    <KatexMath tex={activeOp.tex} className="text-primary" />
+                    <span>{activeOp.label}</span>
+                    <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                  </span>
+                }
+              >
+                {(close) => (
+                  <div className="space-y-0.5">
+                    {OPS.map((o) => (
+                      <ActionMenuItem
+                        key={o.id}
+                        label={<KatexMath tex={o.tex} />}
+                        hint={o.label}
+                        active={op === o.id}
+                        onClick={() => {
+                          setOp(o.id);
+                          close();
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+              </ActionMenu>
+            </div>
           </div>
 
           {/* Primary Matrix Typing Grids */}
@@ -313,6 +333,8 @@ export function MatricesTab() {
 
           {explanation && (
             <DisclosureAccordion
+              key={`${experienceLevel}-${op}`}
+              defaultOpen={experienceLevel === 'student'}
               title="¿Cómo se calcula?"
               icon={<Info className="h-4 w-4" />}
             >

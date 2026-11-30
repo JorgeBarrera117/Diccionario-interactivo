@@ -328,13 +328,13 @@ export function MathFormulaInput({
             )}
 
             {/* Photomath cursor navigation + Backspace + Clear */}
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 aria-label="Mover cursor a la izquierda"
                 title="Izquierda (salir de fracción/exponente)"
                 onClick={() => runCmd('moveToPreviousChar')}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-foreground hover:bg-muted cursor-pointer"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-foreground transition-transform active:scale-95 hover:bg-muted cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -343,7 +343,7 @@ export function MathFormulaInput({
                 aria-label="Mover cursor a la derecha"
                 title="Derecha (salir de fracción/exponente)"
                 onClick={() => runCmd('moveToNextChar')}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-foreground hover:bg-muted cursor-pointer"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-foreground transition-transform active:scale-95 hover:bg-muted cursor-pointer"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -352,18 +352,18 @@ export function MathFormulaInput({
                 aria-label="Borrar carácter"
                 title="Borrar"
                 onClick={() => runCmd('deleteBackward')}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-rose-500/25 bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 dark:text-rose-400 cursor-pointer"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-500/25 bg-rose-500/10 text-rose-600 transition-transform active:scale-95 hover:bg-rose-500/20 dark:text-rose-400 cursor-pointer"
               >
-                <Delete className="h-3.5 w-3.5" />
+                <Delete className="h-4 w-4" />
               </button>
               <button
                 type="button"
                 aria-label="Limpiar fórmula"
                 title="Limpiar todo"
                 onClick={clearField}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-rose-500/25 bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 dark:text-rose-400 cursor-pointer"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-500/25 bg-rose-500/10 text-rose-600 transition-transform active:scale-95 hover:bg-rose-500/20 dark:text-rose-400 cursor-pointer"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
+                <RotateCcw className="h-4 w-4" />
               </button>
             </div>
           </div>

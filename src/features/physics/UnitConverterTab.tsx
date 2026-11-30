@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { ArrowLeftRight } from 'lucide-react';
+import { ArrowLeftRight, ChevronDown } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { formatResultNumber } from '@/lib/mathFormat';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { KatexMath } from '@/components/ui/katex-math';
+import { ActionMenu, ActionMenuItem } from '@/components/ui/disclosure';
 import { cn } from '@/lib/utils';
 
 interface UnitDef {
@@ -145,8 +146,8 @@ export function UnitConverterTab() {
             <div className="min-w-0 space-y-1">
               <label className="text-xs font-medium text-muted-foreground">Valor</label>
               <Input
-                type="number"
-                step="any"
+                type="text"
+                inputMode="decimal"
                 value={valStr}
                 onChange={(e) => setValStr(e.target.value)}
                 className="h-10 font-mono"
@@ -155,24 +156,45 @@ export function UnitConverterTab() {
 
             <div className="min-w-0 space-y-1">
               <label className="text-xs font-medium text-muted-foreground">De</label>
-              <select
-                value={fromUnit.id}
-                onChange={(e) => setFromId(e.target.value)}
-                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground cursor-pointer"
+              <ActionMenu
+                align="left"
+                widthClass="w-56"
+                className="w-full"
+                triggerLabel="Unidad de origen"
+                trigger={
+                  <span className="flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 text-sm text-foreground transition-colors hover:border-primary/40">
+                    <span className="truncate">
+                      {fromUnit.label}{' '}
+                      <span className="font-mono text-xs text-primary">({fromUnit.id})</span>
+                    </span>
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                  </span>
+                }
               >
-                {category.units.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.label} ({u.id})
-                  </option>
-                ))}
-              </select>
+                {(close) => (
+                  <div className="space-y-0.5">
+                    {category.units.map((u) => (
+                      <ActionMenuItem
+                        key={u.id}
+                        label={u.label}
+                        hint={u.id}
+                        active={u.id === fromUnit.id}
+                        onClick={() => {
+                          setFromId(u.id);
+                          close();
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+              </ActionMenu>
             </div>
 
             <div className="flex justify-center">
               <Button
                 variant="outline"
                 size="icon"
-                className="h-10 w-10 rounded-xl"
+                className="h-10 w-10"
                 onClick={() => {
                   setFromId(toUnit.id);
                   setToId(fromUnit.id);
@@ -185,17 +207,38 @@ export function UnitConverterTab() {
 
             <div className="min-w-0 space-y-1">
               <label className="text-xs font-medium text-muted-foreground">A</label>
-              <select
-                value={toUnit.id}
-                onChange={(e) => setToId(e.target.value)}
-                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground cursor-pointer"
+              <ActionMenu
+                align="right"
+                widthClass="w-56"
+                className="w-full"
+                triggerLabel="Unidad de destino"
+                trigger={
+                  <span className="flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 text-sm text-foreground transition-colors hover:border-primary/40">
+                    <span className="truncate">
+                      {toUnit.label}{' '}
+                      <span className="font-mono text-xs text-primary">({toUnit.id})</span>
+                    </span>
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                  </span>
+                }
               >
-                {category.units.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.label} ({u.id})
-                  </option>
-                ))}
-              </select>
+                {(close) => (
+                  <div className="space-y-0.5">
+                    {category.units.map((u) => (
+                      <ActionMenuItem
+                        key={u.id}
+                        label={u.label}
+                        hint={u.id}
+                        active={u.id === toUnit.id}
+                        onClick={() => {
+                          setToId(u.id);
+                          close();
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+              </ActionMenu>
             </div>
           </div>
 

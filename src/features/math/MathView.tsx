@@ -64,7 +64,7 @@ export function MathView() {
   return (
     <div className="animate-section-in space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border bg-muted/60 p-1">
+        <div className="no-scrollbar scroll-fade-x flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border bg-muted/60 p-1">
           {SUBTABS.map((t) => {
             const Icon = t.icon;
             const active = subTab === t.id;

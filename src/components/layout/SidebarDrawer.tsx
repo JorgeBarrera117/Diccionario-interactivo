@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Heart, Clock, Trash2, ArrowUpRight } from 'lucide-react';
+import { X, Clock, Trash2, ArrowUpRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppStore } from '@/store/useAppStore';
 import { Button } from '@/components/ui/button';
@@ -8,9 +8,7 @@ import { Button } from '@/components/ui/button';
 export function SidebarDrawer() {
   const open = useAppStore((s) => s.sidebarOpen);
   const setOpen = useAppStore((s) => s.setSidebarOpen);
-  const favorites = useAppStore((s) => s.favorites);
   const history = useAppStore((s) => s.history);
-  const removeFavorite = useAppStore((s) => s.removeFavorite);
   const clearHistory = useAppStore((s) => s.clearHistory);
   const openWordInDictionary = useAppStore((s) => s.openWordInDictionary);
 
@@ -19,8 +17,13 @@ export function SidebarDrawer() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
     };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [open, setOpen]);
 
   if (!open) return null;
@@ -28,21 +31,25 @@ export function SidebarDrawer() {
   return createPortal(
     <div className="fixed inset-0 z-[60] flex">
       <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-[1px] transition-opacity"
+        className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
         onClick={() => setOpen(false)}
         aria-hidden="true"
       />
 
       <aside
         role="dialog"
-        aria-label="Historial y favoritos"
-        className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col border-r border-border bg-card shadow-xl"
+        aria-label="Historial de búsquedas"
+        className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col border-r border-border bg-card shadow-2xl"
       >
         <div className="flex h-14 items-center justify-between border-b border-border px-4">
           <div className="flex items-center gap-2">
-            <img src={`${import.meta.env.BASE_URL}logo.png`} alt="SolverX" className="h-6 w-6 rounded-md" />
-            <span className="font-bold tracking-tight text-foreground">
-              Solver<span className="text-primary">X</span>
+            <img
+              src={`${import.meta.env.BASE_URL}logo.png`}
+              alt="SolverX"
+              className="h-6 w-6 rounded-md"
+            />
+            <span className="text-sm font-semibold tracking-tight text-foreground">
+              Historial reciente
             </span>
           </div>
           <Button
@@ -55,95 +62,52 @@ export function SidebarDrawer() {
           </Button>
         </div>
 
-        <div className="flex-1 space-y-6 overflow-y-auto p-4">
-          <section>
-            <div className="mb-2 flex items-center justify-between">
-              <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                <Heart className="h-3.5 w-3.5 text-rose-500" />
-                Favoritos ({favorites.length})
-              </h2>
-            </div>
+        <div className="flex-1 space-y-4 overflow-y-auto p-4">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <Clock className="h-3.5 w-3.5 text-primary" />
+              Búsquedas ({history.length})
+            </h2>
+            {history.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  clearHistory();
+                  toast.info('Historial limpiado');
+                }}
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-red-500 cursor-pointer"
+              >
+                <Trash2 className="h-3 w-3" />
+                Limpiar
+              </button>
+            )}
+          </div>
 
-            {favorites.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground">
-                Aún no has guardado palabras favoritas.
-              </p>
-            ) : (
-              <ul className="space-y-1">
-                {favorites.map((word) => (
-                  <li
-                    key={word}
-                    className="group flex items-center justify-between rounded-lg px-2 py-1.5 transition-colors hover:bg-muted"
+          {history.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+              Tus búsquedas recientes en el Diccionario aparecerán aquí para acceder rápido.
+            </p>
+          ) : (
+            <ul className="space-y-1">
+              {history.map((item) => (
+                <li key={`${item.word}-${item.timestamp}`}>
+                  <button
+                    type="button"
+                    onClick={() => openWordInDictionary(item.word, item.lang)}
+                    className="group flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-muted cursor-pointer"
                   >
-                    <button
-                      type="button"
-                      onClick={() => openWordInDictionary(word)}
-                      className="flex flex-1 items-center gap-1.5 text-left text-sm font-medium text-foreground cursor-pointer"
-                    >
-                      <span className="truncate">{word}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        removeFavorite(word);
-                        toast.info(`"${word}" eliminada de favoritos`);
-                      }}
-                      className="rounded p-1 text-muted-foreground hover:bg-card hover:text-foreground cursor-pointer"
-                      aria-label={`Eliminar ${word}`}
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section>
-            <div className="mb-2 flex items-center justify-between">
-              <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                <Clock className="h-3.5 w-3.5" />
-                Historial ({history.length})
-              </h2>
-              {history.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    clearHistory();
-                    toast.info('Historial limpiado');
-                  }}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-red-500 cursor-pointer"
-                >
-                  <Trash2 className="h-3 w-3" />
-                  Limpiar
-                </button>
-              )}
-            </div>
-
-            {history.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground">
-                Tus búsquedas recientes aparecerán aquí.
-              </p>
-            ) : (
-              <ul className="space-y-1">
-                {history.map((item) => (
-                  <li key={`${item.word}-${item.timestamp}`}>
-                    <button
-                      type="button"
-                      onClick={() => openWordInDictionary(item.word, item.lang)}
-                      className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted cursor-pointer"
-                    >
-                      <span className="truncate">{item.word}</span>
-                      <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase text-muted-foreground">
-                        {item.lang}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate font-medium">{item.word}</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+                    </span>
+                    <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-muted-foreground">
+                      {item.lang}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </aside>
     </div>,

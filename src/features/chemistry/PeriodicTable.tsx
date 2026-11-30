@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Search, Plus, X, Grid3X3, LayoutGrid } from 'lucide-react';
+import { Search, Plus, X, Grid3X3, LayoutGrid, ChevronDown, Filter } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   ELEMENTS_118,
@@ -12,6 +12,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { KatexMath } from '@/components/ui/katex-math';
+import { ActionMenu, ActionMenuItem } from '@/components/ui/disclosure';
 import { cn } from '@/lib/utils';
 
 interface PeriodicTableProps {
@@ -129,7 +130,58 @@ export function PeriodicTable({ onInsertElement }: PeriodicTableProps) {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
+            {/* Mobile Compact Family Picker (saves ~130px vertical space on small screens) */}
+            <div className="md:hidden">
+              <ActionMenu
+                align="left"
+                widthClass="w-60"
+                className="w-full"
+                triggerLabel="Filtrar por familia química"
+                trigger={
+                  <span className="flex h-9 w-full items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 text-xs font-medium text-foreground">
+                    <span className="flex items-center gap-1.5 truncate">
+                      <Filter className="h-3.5 w-3.5 shrink-0 text-primary" />
+                      <span>
+                        Familia:{' '}
+                        <strong className="font-semibold">
+                          {activeCategory === 'all'
+                            ? 'Todos (118)'
+                            : CATEGORY_LABELS[activeCategory]}
+                        </strong>
+                      </span>
+                    </span>
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                  </span>
+                }
+              >
+                {(close) => (
+                  <div className="max-h-64 space-y-0.5 overflow-y-auto">
+                    <ActionMenuItem
+                      label="Todos (118)"
+                      active={activeCategory === 'all'}
+                      onClick={() => {
+                        setActiveCategory('all');
+                        close();
+                      }}
+                    />
+                    {ALL_CATEGORIES.map((cat) => (
+                      <ActionMenuItem
+                        key={cat}
+                        label={CATEGORY_LABELS[cat]}
+                        active={activeCategory === cat}
+                        onClick={() => {
+                          setActiveCategory(cat);
+                          close();
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+              </ActionMenu>
+            </div>
+
+            {/* Desktop/Tablet Quick Family Chips */}
+            <div className="hidden flex-wrap gap-1.5 md:flex">
               <button
                 type="button"
                 onClick={() => setActiveCategory('all')}

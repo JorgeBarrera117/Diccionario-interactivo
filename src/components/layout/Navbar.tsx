@@ -9,10 +9,7 @@ import {
   Sun,
   Moon,
   Search,
-  GraduationCap,
-  Cpu,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppStore } from '@/store/useAppStore';
 import type { AppSection } from '@/types';
 import { cn } from '@/lib/utils';
@@ -230,8 +227,6 @@ export function Navbar() {
   const setActiveSection = useAppStore((s) => s.setActiveSection);
   const theme = useAppStore((s) => s.theme);
   const toggleTheme = useAppStore((s) => s.toggleTheme);
-  const experienceLevel = useAppStore((s) => s.settings.experienceLevel);
-  const updateSettings = useAppStore((s) => s.updateSettings);
   const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
   const setCommandOpen = useAppStore((s) => s.setCommandOpen);
   const historyCount = useAppStore((s) => s.history.length);
@@ -246,10 +241,10 @@ export function Navbar() {
         <button
           type="button"
           onClick={() => setActiveSection('dictionary')}
-          className="flex shrink-0 items-center gap-1.5 md:hidden cursor-pointer"
+          className="flex shrink-0 items-center gap-2 md:hidden cursor-pointer"
         >
-          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="SolverX" className="h-7 w-7 shrink-0 rounded-md" />
-          <span className="text-sm font-bold tracking-tight text-foreground sm:text-base max-[360px]:hidden">
+          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="SolverX" className="h-7 w-7 shrink-0 rounded-lg" />
+          <span className="text-base font-bold tracking-tight text-foreground">
             Solver<span className="text-primary">X</span>
           </span>
         </button>
@@ -269,64 +264,15 @@ export function Navbar() {
         </div>
       </div>
 
-      {/* Right: Student / Expert Mode Switch + Mobile Utilities */}
-      <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
-        <div
-          role="group"
-          aria-label="Nivel de experiencia"
-          className="inline-flex shrink-0 rounded-xl border border-border bg-muted/60 p-0.5"
-        >
-          <button
-            type="button"
-            onClick={() => {
-              if (experienceLevel !== 'student') {
-                updateSettings({ experienceLevel: 'student' });
-                toast.info('Modo Estudiante: guías y consejos conceptuales activos');
-              }
-            }}
-            className={cn(
-              'inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium transition-all sm:px-2.5 cursor-pointer',
-              experienceLevel === 'student'
-                ? 'bg-card text-foreground shadow-2xs ring-1 ring-border'
-                : 'text-muted-foreground hover:text-foreground'
-            )}
-            title="Modo Estudiante: incluye consejos paso a paso y explicaciones"
-          >
-            <GraduationCap
-              className={cn('h-3.5 w-3.5', experienceLevel === 'student' && 'text-primary')}
-            />
-            <span className="hidden sm:inline">Estudiante</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (experienceLevel !== 'expert') {
-                updateSettings({ experienceLevel: 'expert' });
-                toast.info('Modo Experto: vista compacta y directa');
-              }
-            }}
-            className={cn(
-              'inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium transition-all sm:px-2.5 cursor-pointer',
-              experienceLevel === 'expert'
-                ? 'bg-card text-foreground shadow-2xs ring-1 ring-border'
-                : 'text-muted-foreground hover:text-foreground'
-            )}
-            title="Modo Experto: interfaz directa sin tarjetas introductorias"
-          >
-            <Cpu
-              className={cn('h-3.5 w-3.5', experienceLevel === 'expert' && 'text-primary')}
-            />
-            <span className="hidden sm:inline">Experto</span>
-          </button>
-        </div>
-
+      {/* Right: Clean Mobile Utilities (generous 36px+ touch targets) */}
+      <div className="flex shrink-0 items-center gap-1.5">
         <Button
           variant="outline"
           size="icon"
           onClick={() => setSidebarOpen(true)}
-          aria-label="Historial y favoritos"
-          title="Historial y favoritos"
-          className="relative h-8 w-8 sm:h-9 sm:w-9 md:hidden"
+          aria-label="Historial reciente"
+          title="Historial reciente"
+          className="relative md:hidden"
         >
           <History className="h-4 w-4" />
           {historyCount > 0 && (
@@ -340,7 +286,7 @@ export function Navbar() {
           onClick={() => setCommandOpen(true)}
           aria-label="Abrir paleta de comandos (Ctrl+K)"
           title="Paleta de comandos (Ctrl+K)"
-          className="h-8 w-8 sm:h-9 sm:w-9 md:hidden"
+          className="md:hidden"
         >
           <Search className="h-4 w-4" />
         </Button>
@@ -351,7 +297,7 @@ export function Navbar() {
           onClick={() => setActiveSection('settings')}
           aria-label="Ajustes"
           title="Ajustes"
-          className="h-8 w-8 sm:h-9 sm:w-9 md:hidden"
+          className="md:hidden"
         >
           <Settings className="h-4 w-4" />
         </Button>
@@ -362,7 +308,7 @@ export function Navbar() {
           onClick={toggleTheme}
           aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
           title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
-          className="h-8 w-8 sm:h-9 sm:w-9 md:hidden"
+          className="md:hidden"
         >
           {theme === 'dark' ? (
             <Sun className="h-4 w-4 text-amber-400" />

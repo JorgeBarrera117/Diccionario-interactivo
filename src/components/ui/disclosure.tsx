@@ -146,11 +146,18 @@ export function ActionMenu({
   return (
     <div ref={rootRef} className={cn('relative inline-block max-w-full', className)}>
       <div
+        tabIndex={0}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={triggerLabel}
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full cursor-pointer"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setOpen((o) => !o);
+          }
+        }}
+        className="flex w-full cursor-pointer rounded-xl transition-transform active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/45"
       >
         {trigger}
       </div>

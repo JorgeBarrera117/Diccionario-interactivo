@@ -10,6 +10,7 @@ import {
 import { parseChemicalFormula } from './chemistryData';
 import { PeriodicTablePicker } from './PeriodicTablePicker';
 import { chemToLatex, latexToChemText } from '@/lib/mathFormat';
+import { useAppStore } from '@/store/useAppStore';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -211,6 +212,7 @@ const PRESETS = [
 ];
 
 export function BalancerTab() {
+  const experienceLevel = useAppStore((s) => s.settings.experienceLevel);
   const [latex, setLatex] = useState(PRESETS[0].latex);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [result, setResult] = useState<ReturnType<typeof balanceEquation> | null>(() => {
@@ -335,6 +337,8 @@ export function BalancerTab() {
           </Card>
 
           <DisclosureAccordion
+            key={`${experienceLevel}-${balancedTex}`}
+            defaultOpen={experienceLevel === 'student'}
             title="Verificación de conservación de masa"
             subtitle="Conteo de átomos por lado (Ley de Lavoisier)"
             icon={<Scale className="h-4 w-4" />}

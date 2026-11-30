@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import * as math from 'mathjs';
 import {
   Clock,
@@ -47,24 +47,38 @@ export function CalculatorTab() {
   const [history, setHistory] = useState<CalcHistoryEntry[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
 
-  const evaluateLatex = (rawLatex: string) => {
+  const computeTex = (rawLatex: string): string | null => {
     const ascii = latexToAsciiMath(rawLatex);
-    if (!ascii) return;
+    if (!ascii) return null;
+    const scope =
+      angleUnit === 'deg'
+        ? {
+            sin: (x: number) => Math.sin((x * Math.PI) / 180),
+            cos: (x: number) => Math.cos((x * Math.PI) / 180),
+            tan: (x: number) => Math.tan((x * Math.PI) / 180),
+          }
+        : {};
+    const val = math.evaluate(ascii, scope);
+    if (typeof val === 'function') return null;
+    return typeof val === 'number'
+      ? formatResultNumber(val, decimalPlaces, scientificNotation)
+      : math.format(val, { precision: decimalPlaces + 2 });
+  };
 
+  // Instant live preview as the user types (heurística #1: visibilidad inmediata)
+  const livePreviewTex = useMemo(() => {
     try {
-      const scope =
-        angleUnit === 'deg'
-          ? {
-              sin: (x: number) => Math.sin((x * Math.PI) / 180),
-              cos: (x: number) => Math.cos((x * Math.PI) / 180),
-              tan: (x: number) => Math.tan((x * Math.PI) / 180),
-            }
-          : {};
-      const val = math.evaluate(ascii, scope);
-      const formattedTex =
-        typeof val === 'number'
-          ? formatResultNumber(val, decimalPlaces, scientificNotation)
-          : math.format(val, { precision: decimalPlaces + 2 });
+      return computeTex(latex);
+    } catch {
+      return null;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [latex, angleUnit, decimalPlaces, scientificNotation]);
+
+  const evaluateLatex = (rawLatex: string) => {
+    try {
+      const formattedTex = computeTex(rawLatex);
+      if (!formattedTex) return;
 
       setResultTex(formattedTex);
       setError(null);
@@ -76,13 +90,15 @@ export function CalculatorTab() {
     }
   };
 
+  const displayTex = error ? null : (livePreviewTex ?? resultTex);
+
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="mx-auto max-w-3xl space-y-4">
       <Card>
         <CardContent className="space-y-4 p-4 sm:p-6">
           {/* Compact Top Action Bar */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="rounded-lg bg-muted/60 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <span className="rounded-xl bg-muted/60 px-2.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               {angleUnit === 'deg' ? 'DEG (°)' : 'RAD'} · {decimalPlaces} dec.
             </span>
 
@@ -92,7 +108,7 @@ export function CalculatorTab() {
                 widthClass="w-68"
                 triggerLabel="Ejemplos de calculadora"
                 trigger={
-                  <span className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground cursor-pointer">
+                  <span className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground cursor-pointer">
                     <Lightbulb className="h-3.5 w-3.5 text-primary" />
                     Ejemplos
                     <ChevronDown className="h-3 w-3" />
@@ -121,7 +137,7 @@ export function CalculatorTab() {
                 variant="outline"
                 size="sm"
                 onClick={() => setHistoryOpen(true)}
-                className="h-8 gap-1.5 rounded-xl text-xs"
+                className="gap-1.5"
               >
                 <Clock className="h-3.5 w-3.5 text-primary" />
                 Historial
@@ -137,7 +153,7 @@ export function CalculatorTab() {
                 widthClass="w-56"
                 triggerLabel="Opciones de cálculo"
                 trigger={
-                  <Button variant="outline" size="icon" className="h-8 w-8 rounded-xl" title="Opciones">
+                  <Button variant="outline" size="icon" title="Opciones">
                     <MoreVertical className="h-4 w-4" />
                   </Button>
                 }
@@ -183,16 +199,21 @@ export function CalculatorTab() {
             placeholder="Escribe una expresión..."
           />
 
-          {/* Clean Result Display */}
+          {/* Live + Final Result Display */}
           <div className="rounded-2xl border border-primary/25 bg-accent/40 px-5 py-4">
-            <div className="flex min-h-11 items-center justify-end overflow-x-auto">
+            <div className="flex min-h-11 items-center justify-between gap-3 overflow-x-auto">
+              <span className="shrink-0 text-[11px] font-medium text-muted-foreground">
+                {error ? 'Error' : livePreviewTex ? 'Resultado en vivo' : 'Resultado'}
+              </span>
               {error ? (
                 <span className="text-sm font-medium text-red-500">{error}</span>
               ) : (
-                <KatexMath
-                  tex={`= ${resultTex}`}
-                  className="text-2xl font-semibold text-primary sm:text-3xl"
-                />
+                displayTex && (
+                  <KatexMath
+                    tex={`= ${displayTex}`}
+                    className="text-2xl font-semibold text-primary sm:text-3xl"
+                  />
+                )
               )}
             </div>
           </div>

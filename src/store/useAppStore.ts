@@ -26,6 +26,7 @@ interface AppState {
   theme: 'light' | 'dark';
   settings: UserSettings;
   favorites: string[];
+  favoriteLangs: Record<string, LanguageCode>;
   history: HistoryItem[];
   savedTranslations: SavedTranslation[];
   sidebarOpen: boolean;
@@ -42,7 +43,7 @@ interface AppState {
   setSidebarOpen: (open: boolean) => void;
   setCommandOpen: (open: boolean) => void;
 
-  toggleFavorite: (word: string) => boolean;
+  toggleFavorite: (word: string, lang?: LanguageCode) => boolean;
   removeFavorite: (word: string) => void;
   clearFavorites: () => void;
 
@@ -52,6 +53,7 @@ interface AppState {
   toggleSavedTranslation: (
     item: Omit<SavedTranslation, 'id' | 'timestamp'>
   ) => boolean;
+  restoreSavedTranslation: (item: SavedTranslation) => void;
   removeSavedTranslation: (id: string) => void;
 
   openWordInDictionary: (word: string, lang?: LanguageCode) => void;
@@ -78,6 +80,7 @@ export const useAppStore = create<AppState>()(
       theme: 'dark',
       settings: DEFAULT_SETTINGS,
       favorites: [],
+      favoriteLangs: {},
       history: [],
       savedTranslations: [],
       sidebarOpen: false,
@@ -117,32 +120,44 @@ export const useAppStore = create<AppState>()(
       setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
       setCommandOpen: (commandOpen) => set({ commandOpen }),
 
-      toggleFavorite: (word) => {
+      toggleFavorite: (word, lang) => {
         const clean = word.trim();
         if (!clean) return false;
+        const lower = clean.toLowerCase();
         const exists = get().favorites.some(
-          (w) => w.toLowerCase() === clean.toLowerCase()
+          (w) => w.toLowerCase() === lower
         );
         if (exists) {
-          set((s) => ({
-            favorites: s.favorites.filter(
-              (w) => w.toLowerCase() !== clean.toLowerCase()
-            ),
-          }));
+          set((s) => {
+            const nextLangs = { ...s.favoriteLangs };
+            delete nextLangs[lower];
+            return {
+              favorites: s.favorites.filter((w) => w.toLowerCase() !== lower),
+              favoriteLangs: nextLangs,
+            };
+          });
           return false;
         }
-        set((s) => ({ favorites: [...s.favorites, clean] }));
+        const effectiveLang = lang ?? get().language;
+        set((s) => ({
+          favorites: [...s.favorites, clean],
+          favoriteLangs: { ...s.favoriteLangs, [lower]: effectiveLang },
+        }));
         return true;
       },
 
       removeFavorite: (word) =>
-        set((s) => ({
-          favorites: s.favorites.filter(
-            (w) => w.toLowerCase() !== word.toLowerCase()
-          ),
-        })),
+        set((s) => {
+          const lower = word.toLowerCase();
+          const nextLangs = { ...s.favoriteLangs };
+          delete nextLangs[lower];
+          return {
+            favorites: s.favorites.filter((w) => w.toLowerCase() !== lower),
+            favoriteLangs: nextLangs,
+          };
+        }),
 
-      clearFavorites: () => set({ favorites: [] }),
+      clearFavorites: () => set({ favorites: [], favoriteLangs: {} }),
 
       addHistory: (word, lang) => {
         const clean = word.trim();
@@ -189,6 +204,14 @@ export const useAppStore = create<AppState>()(
         return true;
       },
 
+      restoreSavedTranslation: (item) =>
+        set((s) => {
+          if (s.savedTranslations.some((t) => t.id === item.id)) return s;
+          return {
+            savedTranslations: [item, ...s.savedTranslations].slice(0, 100),
+          };
+        }),
+
       removeSavedTranslation: (id) =>
         set((s) => ({
           savedTranslations: s.savedTranslations.filter((t) => t.id !== id),
@@ -219,6 +242,7 @@ export const useAppStore = create<AppState>()(
         theme: state.theme,
         settings: state.settings,
         favorites: state.favorites,
+        favoriteLangs: state.favoriteLangs,
         history: state.history,
         savedTranslations: state.savedTranslations,
       }),

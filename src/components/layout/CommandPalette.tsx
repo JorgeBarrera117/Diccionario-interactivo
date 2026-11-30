@@ -28,6 +28,7 @@ export function CommandPalette() {
   const language = useAppStore((s) => s.language);
   const setLanguage = useAppStore((s) => s.setLanguage);
   const favorites = useAppStore((s) => s.favorites);
+  const favoriteLangs = useAppStore((s) => s.favoriteLangs);
 
   const [search, setSearch] = useState('');
 
@@ -137,7 +138,11 @@ export function CommandPalette() {
                 <Command.Item
                   key={word}
                   value={`favorito ${word}`}
-                  onSelect={() => runAndClose(() => openWordInDictionary(word))}
+                  onSelect={() =>
+                    runAndClose(() =>
+                      openWordInDictionary(word, favoriteLangs[word.toLowerCase()])
+                    )
+                  }
                   className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-foreground aria-selected:bg-accent aria-selected:text-accent-foreground cursor-pointer"
                 >
                   <Heart className="h-4 w-4 text-rose-500" />
@@ -174,12 +179,12 @@ export function CommandPalette() {
             </Command.Item>
 
             <Command.Item
-              value="abrir historial favoritos sidebar panel"
+              value="abrir historial reciente sidebar panel"
               onSelect={() => runAndClose(() => setSidebarOpen(true))}
               className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-foreground aria-selected:bg-accent aria-selected:text-accent-foreground cursor-pointer"
             >
               <History className="h-4 w-4 text-muted-foreground" />
-              <span>Abrir panel de Historial y Favoritos</span>
+              <span>Abrir panel de Historial reciente</span>
             </Command.Item>
           </Command.Group>
 

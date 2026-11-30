@@ -159,12 +159,22 @@ export function ChemistryView() {
   }, [molarMassInput, gramsInput, molesInput, decimalPlaces, scientificNotation]);
 
   const solveIdealGas = () => {
-    const fields = {
-      P: gasP.trim() ? parseFloat(gasP) : null,
-      V: gasV.trim() ? parseFloat(gasV) : null,
-      n: gasN.trim() ? parseFloat(gasN) : null,
-      T: gasT.trim() ? parseFloat(gasT) : null,
+    const parseOpt = (raw: string) => {
+      if (!raw.trim()) return null;
+      const n = parseNumericOrMath(raw);
+      return Number.isNaN(n) ? NaN : n;
     };
+    const fields = {
+      P: parseOpt(gasP),
+      V: parseOpt(gasV),
+      n: parseOpt(gasN),
+      T: parseOpt(gasT),
+    };
+    if (Object.values(fields).some((v) => v !== null && Number.isNaN(v))) {
+      setGasError('Revisa que los valores ingresados sean numéricos válidos.');
+      setGasSolution(null);
+      return;
+    }
     const empty = Object.entries(fields).filter(([, v]) => v === null);
     if (empty.length !== 1) {
       setGasError('Deja exactamente un campo vacío para despejarlo.');
@@ -213,7 +223,7 @@ export function ChemistryView() {
 
   return (
     <div className="animate-section-in space-y-5">
-      <div className="no-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border bg-muted/60 p-1">
+      <div className="no-scrollbar scroll-fade-x inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border bg-muted/60 p-1">
         {(
           [
             { id: 'tools', label: 'Masa Molar y Gases', icon: FlaskConical },
@@ -402,8 +412,8 @@ export function ChemistryView() {
                     <KatexMath tex="M\;(\text{g/mol})" />
                   </label>
                   <Input
-                    type="number"
-                    step="any"
+                    type="text"
+                    inputMode="decimal"
                     value={molarMassInput}
                     onChange={(e) => setMolarMassInput(e.target.value)}
                     placeholder="g/mol"
@@ -415,8 +425,8 @@ export function ChemistryView() {
                     <KatexMath tex="m\;(\text{g})" />
                   </label>
                   <Input
-                    type="number"
-                    step="any"
+                    type="text"
+                    inputMode="decimal"
                     value={gramsInput}
                     onChange={(e) => setGramsInput(e.target.value)}
                     placeholder="g"
@@ -428,8 +438,8 @@ export function ChemistryView() {
                     <KatexMath tex="n\;(\text{mol})" />
                   </label>
                   <Input
-                    type="number"
-                    step="any"
+                    type="text"
+                    inputMode="decimal"
                     value={molesInput}
                     onChange={(e) => setMolesInput(e.target.value)}
                     placeholder="mol"
@@ -467,8 +477,8 @@ export function ChemistryView() {
                     <KatexMath tex="P\;(\text{atm})" />
                   </label>
                   <Input
-                    type="number"
-                    step="any"
+                    type="text"
+                    inputMode="decimal"
                     value={gasP}
                     onChange={(e) => setGasP(e.target.value)}
                     placeholder="?"
@@ -480,8 +490,8 @@ export function ChemistryView() {
                     <KatexMath tex="V\;(\text{L})" />
                   </label>
                   <Input
-                    type="number"
-                    step="any"
+                    type="text"
+                    inputMode="decimal"
                     value={gasV}
                     onChange={(e) => setGasV(e.target.value)}
                     placeholder="Litros"
@@ -493,8 +503,8 @@ export function ChemistryView() {
                     <KatexMath tex="n\;(\text{mol})" />
                   </label>
                   <Input
-                    type="number"
-                    step="any"
+                    type="text"
+                    inputMode="decimal"
                     value={gasN}
                     onChange={(e) => setGasN(e.target.value)}
                     placeholder="Moles"
@@ -506,8 +516,8 @@ export function ChemistryView() {
                     <KatexMath tex="T\;(\text{K})" />
                   </label>
                   <Input
-                    type="number"
-                    step="any"
+                    type="text"
+                    inputMode="decimal"
                     value={gasT}
                     onChange={(e) => setGasT(e.target.value)}
                     placeholder="Kelvin"
