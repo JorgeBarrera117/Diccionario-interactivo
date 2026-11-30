@@ -155,21 +155,18 @@ export function SidebarRail() {
                     onClick={() => setActiveSection(item.id)}
                     title={item.label}
                     className={cn(
-                      'group relative flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-1.5 text-[10px] leading-tight font-medium transition-all xl:flex-row xl:justify-between xl:px-3 xl:py-2 xl:text-sm cursor-pointer',
+                      'group relative flex w-full flex-col items-center justify-center gap-1 rounded-[10px] px-1.5 py-1.5 text-[10px] leading-tight font-medium transition-colors xl:flex-row xl:justify-between xl:px-3 xl:py-2 xl:text-[13px] cursor-pointer',
                       active
-                        ? 'bg-card text-foreground shadow-2xs ring-1 ring-border'
-                        : 'text-muted-foreground hover:bg-card/60 hover:text-foreground'
+                        ? 'bg-primary text-primary-foreground shadow-[0_1px_2px_rgba(0,0,0,0.12)]'
+                        : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
                     )}
                   >
-                    {active && (
-                      <span className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-primary" />
-                    )}
                     <span className="flex max-w-full flex-col items-center gap-1 xl:flex-row xl:gap-2.5">
                       <Icon
                         className={cn(
                           'h-4 w-4 shrink-0 transition-colors',
                           active
-                            ? 'text-primary'
+                            ? 'text-primary-foreground'
                             : 'text-muted-foreground group-hover:text-foreground'
                         )}
                       />
@@ -235,7 +232,7 @@ export function Navbar() {
   const CurrentIcon = current.icon;
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-2 border-b border-border bg-background/85 px-3 backdrop-blur-md sm:px-5 lg:h-16 lg:px-8">
+    <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-2 border-b border-border bg-background px-3 sm:px-5 lg:h-16 lg:px-8">
       {/* Left: Mobile brand / Tablet+ section header */}
       <div className="flex min-w-0 items-center gap-2">
         <button

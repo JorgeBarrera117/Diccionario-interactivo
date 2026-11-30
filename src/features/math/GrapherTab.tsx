@@ -15,7 +15,7 @@ import { ActionMenu, ActionMenuItem } from '@/components/ui/disclosure';
 import { exprToLatex, latexToAsciiMath } from '@/lib/mathFormat';
 import { useAppStore } from '@/store/useAppStore';
 
-const CURVE_COLORS = ['#4f46e5', '#10b981', '#f59e0b', '#ec4899', '#06b6d4'];
+const CURVE_COLORS = ['#0a84ff', '#30d158', '#ff9f0a', '#ff453a', '#bf5af2'];
 
 const PRESETS = [
   { label: 'Parábola', latex: 'x^{2} - 4' },
@@ -84,7 +84,7 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const isDark = theme === 'dark';
-    ctx.fillStyle = isDark ? '#12151c' : '#ffffff';
+    ctx.fillStyle = isDark ? '#1c1c1e' : '#ffffff';
     ctx.fillRect(0, 0, width, height);
 
     const { xMin, xMax, yMin, yMax } = range;
@@ -97,8 +97,8 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
 
     ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
     ctx.lineWidth = 1;
-    ctx.font = '11px "JetBrains Mono", monospace';
-    ctx.fillStyle = '#71717a';
+    ctx.font = '11px ui-monospace, "SF Mono", "JetBrains Mono", monospace';
+    ctx.fillStyle = isDark ? '#98989d' : '#6e6e73';
 
     for (let x = Math.ceil(xMin / niceStep) * niceStep; x <= xMax; x += niceStep) {
       const px = toCanvasX(x);
@@ -323,8 +323,8 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
         {error && <p className="text-xs font-medium text-red-500">{error}</p>}
 
         {/* Interactive Graph Canvas with Floating Zoom Overlay */}
-        <div className="relative overflow-hidden rounded-2xl border border-border">
-          <div className="absolute top-3 right-3 z-10 flex items-center gap-1 rounded-xl border border-border bg-card/90 p-1 shadow-sm backdrop-blur-xs">
+        <div className="relative overflow-hidden rounded-[14px] border border-border">
+          <div className="absolute top-3 right-3 z-10 flex items-center gap-0.5 rounded-[12px] border border-border bg-[var(--bg-menu)] p-1 shadow-[var(--apple-shadow-menu)]">
             <Button
               variant="ghost"
               size="icon"
@@ -420,7 +420,7 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
           />
 
           {cursorCoords && (
-            <div className="pointer-events-none absolute right-3 bottom-3 rounded-lg border border-border bg-card/90 px-2.5 py-1 text-xs text-foreground backdrop-blur-xs">
+            <div className="pointer-events-none absolute right-3 bottom-3 rounded-[9px] border border-border bg-[var(--bg-menu)] px-2.5 py-1 text-xs text-foreground shadow-[var(--apple-shadow-card)]">
               <KatexMath
                 tex={`(${cursorCoords.x.toFixed(2)},\\; ${cursorCoords.y.toFixed(2)})`}
               />

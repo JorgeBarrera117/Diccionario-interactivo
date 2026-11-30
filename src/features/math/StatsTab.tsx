@@ -177,12 +177,12 @@ export function StatsTab() {
               { title: 'Mediana', tex: `\\tilde{x} = ${fmt(stats.median)}` },
               { title: 'Desv. Estándar', tex: `s = ${fmt(stats.sampleStd)}` },
             ].map((item) => (
-              <Card key={item.title} className="border-primary/20 bg-accent/30">
+              <Card key={item.title}>
                 <CardContent className="space-y-1.5 p-4 text-center">
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                     {item.title}
                   </div>
-                  <div className="overflow-x-auto text-base font-semibold text-primary">
+                  <div className="overflow-x-auto text-base font-semibold text-foreground">
                     <KatexMath tex={item.tex} />
                   </div>
                 </CardContent>

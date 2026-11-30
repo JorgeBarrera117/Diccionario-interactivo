@@ -199,19 +199,19 @@ export function CalculatorTab() {
             placeholder="Escribe una expresión..."
           />
 
-          {/* Live + Final Result Display */}
-          <div className="rounded-2xl border border-primary/25 bg-accent/40 px-5 py-4">
+          {/* Live + Final Result Display (Apple calm neutral inset) */}
+          <div className="rounded-[14px] border border-border bg-muted/55 px-5 py-4">
             <div className="flex min-h-11 items-center justify-between gap-3 overflow-x-auto">
               <span className="shrink-0 text-[11px] font-medium text-muted-foreground">
                 {error ? 'Error' : livePreviewTex ? 'Resultado en vivo' : 'Resultado'}
               </span>
               {error ? (
-                <span className="text-sm font-medium text-red-500">{error}</span>
+                <span className="text-sm font-medium text-[#ff3b30] dark:text-[#ff453a]">{error}</span>
               ) : (
                 displayTex && (
                   <KatexMath
                     tex={`= ${displayTex}`}
-                    className="text-2xl font-semibold text-primary sm:text-3xl"
+                    className="text-2xl font-semibold text-foreground sm:text-3xl"
                   />
                 )
               )}

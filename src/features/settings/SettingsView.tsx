@@ -14,6 +14,7 @@ import {
   GraduationCap,
   Cpu,
   AlertTriangle,
+  Check,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppStore } from '@/store/useAppStore';
@@ -44,11 +45,11 @@ const THEME_OPTIONS: Array<{ id: ThemeMode; label: string; icon: typeof Sun }> =
 ];
 
 const ACCENT_OPTIONS: Array<{ id: AccentColor; label: string; swatch: string }> = [
-  { id: 'indigo', label: 'Índigo', swatch: 'bg-indigo-500' },
-  { id: 'emerald', label: 'Esmeralda', swatch: 'bg-emerald-500' },
-  { id: 'amber', label: 'Ámbar', swatch: 'bg-amber-500' },
-  { id: 'rose', label: 'Rosa', swatch: 'bg-rose-500' },
-  { id: 'cyan', label: 'Cian', swatch: 'bg-cyan-500' },
+  { id: 'indigo', label: 'Azul Apple', swatch: 'bg-[#0071e3] dark:bg-[#0a84ff]' },
+  { id: 'emerald', label: 'Verde', swatch: 'bg-[#248a3d] dark:bg-[#30d158]' },
+  { id: 'amber', label: 'Naranja', swatch: 'bg-[#c95f00] dark:bg-[#ff9f0a]' },
+  { id: 'rose', label: 'Rojo', swatch: 'bg-[#d70015] dark:bg-[#ff453a]' },
+  { id: 'cyan', label: 'Índigo', swatch: 'bg-[#5856d6] dark:bg-[#5e5ce6]' },
 ];
 
 const SCALE_OPTIONS: Array<{ id: FontScale; label: string }> = [
@@ -58,6 +59,39 @@ const SCALE_OPTIONS: Array<{ id: FontScale; label: string }> = [
 ];
 
 type ConfirmAction = 'history' | 'favorites' | 'reset' | null;
+
+function IosSwitch({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        'relative inline-flex h-[26px] w-[44px] shrink-0 items-center rounded-full transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/35',
+        checked
+          ? 'bg-[#34c759] dark:bg-[#30d158]'
+          : 'bg-[#d1d1d6] dark:bg-[#3a3a3c]'
+      )}
+    >
+      <span
+        className={cn(
+          'pointer-events-none inline-block h-[22px] w-[22px] rounded-full bg-white shadow-sm transition-transform duration-150',
+          checked ? 'translate-x-[20px]' : 'translate-x-[2px]'
+        )}
+      />
+    </button>
+  );
+}
 
 export function SettingsView() {
   const settings = useAppStore((s) => s.settings);
@@ -116,7 +150,7 @@ export function SettingsView() {
   const themeLabel =
     THEME_OPTIONS.find((t) => t.id === settings.themeMode)?.label ?? 'Sistema';
   const accentLabel =
-    ACCENT_OPTIONS.find((a) => a.id === settings.accent)?.label ?? 'Índigo';
+    ACCENT_OPTIONS.find((a) => a.id === settings.accent)?.label ?? 'Azul Apple';
   const currentLangObj =
     LANGUAGES.find((l) => l.code === language) ?? LANGUAGES[0];
   const totalSaved = favorites.length + history.length + savedTranslations.length;
@@ -126,7 +160,7 @@ export function SettingsView() {
       {/* 1. Apariencia */}
       <DisclosureAccordion
         title="Apariencia y Estilo"
-        subtitle="Tema, color de acento y tamaño de interfaz"
+        subtitle="Tema, color de acento Apple y tamaño de interfaz"
         icon={<Palette className="h-4 w-4" />}
         badge={
           <Badge variant="secondary" className="text-[11px]">
@@ -136,11 +170,12 @@ export function SettingsView() {
         defaultOpen
       >
         <div className="space-y-5">
+          {/* Apple Segmented Control: Tema */}
           <div className="space-y-2">
             <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Tema
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-1 rounded-[12px] bg-muted/85 p-1 dark:bg-[#141416]">
               {THEME_OPTIONS.map((t) => {
                 const Icon = t.icon;
                 const active = settings.themeMode === t.id;
@@ -150,13 +185,13 @@ export function SettingsView() {
                     type="button"
                     onClick={() => updateSettings({ themeMode: t.id })}
                     className={cn(
-                      'flex flex-col items-center gap-1.5 rounded-xl border py-2.5 text-xs font-medium transition-all active:scale-[0.98] cursor-pointer',
+                      'flex items-center justify-center gap-1.5 rounded-[9px] py-2 text-xs font-medium transition-all active:scale-[0.98] cursor-pointer',
                       active
-                        ? 'border-primary bg-accent text-accent-foreground'
-                        : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                        ? 'bg-card text-foreground shadow-[var(--apple-shadow-card)] dark:bg-[#3a3a3c]'
+                        : 'text-muted-foreground hover:text-foreground'
                     )}
                   >
-                    <Icon className="h-4 w-4" />
+                    <Icon className="h-3.5 w-3.5" />
                     {t.label}
                   </button>
                 );
@@ -164,6 +199,7 @@ export function SettingsView() {
             </div>
           </div>
 
+          {/* Apple System Accent Swatches */}
           <div className="space-y-2">
             <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Color de acento
@@ -177,13 +213,20 @@ export function SettingsView() {
                     type="button"
                     onClick={() => updateSettings({ accent: a.id })}
                     className={cn(
-                      'inline-flex h-9 items-center gap-2 rounded-xl border px-3 text-xs font-medium transition-all active:scale-[0.98] cursor-pointer',
+                      'inline-flex h-9 items-center gap-2 rounded-full border px-3 text-xs font-medium transition-all active:scale-[0.98] cursor-pointer',
                       active
-                        ? 'border-primary bg-accent text-foreground ring-1 ring-primary/40'
-                        : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                        ? 'border-foreground/25 bg-card text-foreground shadow-[var(--apple-shadow-card)] dark:bg-[#2c2c2e]'
+                        : 'border-border bg-muted/50 text-muted-foreground hover:bg-card hover:text-foreground'
                     )}
                   >
-                    <span className={cn('h-3 w-3 rounded-full', a.swatch)} />
+                    <span
+                      className={cn(
+                        'flex h-4 w-4 items-center justify-center rounded-full',
+                        a.swatch
+                      )}
+                    >
+                      {active && <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />}
+                    </span>
                     {a.label}
                   </button>
                 );
@@ -191,21 +234,22 @@ export function SettingsView() {
             </div>
           </div>
 
+          {/* Apple Segmented Control: Escala */}
           <div className="space-y-2">
             <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Tamaño de interfaz
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-1 rounded-[12px] bg-muted/85 p-1 dark:bg-[#141416]">
               {SCALE_OPTIONS.map((s) => (
                 <button
                   key={s.id}
                   type="button"
                   onClick={() => updateSettings({ fontScale: s.id })}
                   className={cn(
-                    'h-9 rounded-xl border text-xs font-medium transition-all active:scale-[0.98] cursor-pointer',
+                    'h-8 rounded-[9px] text-xs font-medium transition-all active:scale-[0.98] cursor-pointer',
                     settings.fontScale === s.id
-                      ? 'border-primary bg-accent text-accent-foreground'
-                      : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                      ? 'bg-card text-foreground shadow-[var(--apple-shadow-card)] dark:bg-[#3a3a3c]'
+                      : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
                   {s.label}
@@ -228,7 +272,7 @@ export function SettingsView() {
         }
       >
         <div className="space-y-5">
-          {/* Student / Expert profile with real effect on step-by-step accordions */}
+          {/* Student / Expert profile */}
           <div className="space-y-2">
             <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Perfil de detalle paso a paso
@@ -263,10 +307,10 @@ export function SettingsView() {
                     type="button"
                     onClick={() => updateSettings({ experienceLevel: item.id })}
                     className={cn(
-                      'flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-all active:scale-[0.98] cursor-pointer',
+                      'flex flex-col items-start gap-1 rounded-[12px] border p-3 text-left transition-all active:scale-[0.98] cursor-pointer',
                       active
-                        ? 'border-primary bg-accent text-foreground'
-                        : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                        ? 'border-primary bg-muted/65 text-foreground'
+                        : 'border-border bg-card text-muted-foreground hover:bg-muted/40 hover:text-foreground'
                     )}
                   >
                     <span className="flex items-center gap-1.5 text-xs font-semibold">
@@ -286,17 +330,17 @@ export function SettingsView() {
             <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Decimales en resultados
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-1 rounded-[12px] bg-muted/85 p-1 dark:bg-[#141416]">
               {([2, 4, 6] as const).map((dec) => (
                 <button
                   key={dec}
                   type="button"
                   onClick={() => updateSettings({ decimalPlaces: dec })}
                   className={cn(
-                    'h-9 rounded-xl border font-mono text-xs font-semibold transition-all active:scale-[0.98] cursor-pointer',
+                    'h-8 rounded-[9px] font-mono text-xs font-semibold transition-all active:scale-[0.98] cursor-pointer',
                     settings.decimalPlaces === dec
-                      ? 'border-primary bg-accent text-accent-foreground'
-                      : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                      ? 'bg-card text-foreground shadow-[var(--apple-shadow-card)] dark:bg-[#3a3a3c]'
+                      : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
                   {dec} dec.
@@ -309,7 +353,7 @@ export function SettingsView() {
             <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Unidad angular (trigonometría)
             </label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-1 rounded-[12px] bg-muted/85 p-1 dark:bg-[#141416]">
               {(
                 [
                   { id: 'rad', label: 'Radianes (rad)' },
@@ -321,10 +365,10 @@ export function SettingsView() {
                   type="button"
                   onClick={() => updateSettings({ angleUnit: u.id })}
                   className={cn(
-                    'h-9 rounded-xl border text-xs font-medium transition-all active:scale-[0.98] cursor-pointer',
+                    'h-8 rounded-[9px] text-xs font-medium transition-all active:scale-[0.98] cursor-pointer',
                     settings.angleUnit === u.id
-                      ? 'border-primary bg-accent text-accent-foreground'
-                      : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                      ? 'bg-card text-foreground shadow-[var(--apple-shadow-card)] dark:bg-[#3a3a3c]'
+                      : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
                   {u.label}
@@ -333,7 +377,7 @@ export function SettingsView() {
             </div>
           </div>
 
-          <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 px-3.5 py-3 cursor-pointer">
+          <div className="flex items-center justify-between gap-3 rounded-[12px] border border-border bg-muted/45 px-3.5 py-3">
             <div>
               <div className="text-xs font-semibold text-foreground">
                 Notación científica automática
@@ -342,18 +386,15 @@ export function SettingsView() {
                 Usa potencias de 10 en valores extremos
               </div>
             </div>
-            <input
-              type="checkbox"
+            <IosSwitch
               checked={settings.scientificNotation}
-              onChange={(e) =>
-                updateSettings({ scientificNotation: e.target.checked })
-              }
-              className="h-4 w-4 accent-primary"
+              onChange={(next) => updateSettings({ scientificNotation: next })}
+              label="Notación científica automática"
             />
-          </label>
+          </div>
 
-          <div className="rounded-xl border border-primary/20 bg-accent/40 p-3 text-center">
-            <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-primary">
+          <div className="rounded-[14px] border border-border bg-muted/55 p-3.5 text-center">
+            <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
               Vista previa KaTeX
             </div>
             <KatexMath
@@ -386,7 +427,7 @@ export function SettingsView() {
               className="w-full"
               triggerLabel="Idioma por defecto"
               trigger={
-                <span className="flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-border bg-card px-3.5 text-sm font-medium text-foreground transition-colors hover:border-primary/40">
+                <span className="flex h-10 w-full items-center justify-between gap-2 rounded-[10px] border border-border bg-card px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/60">
                   <span>
                     <span className="font-mono text-xs font-semibold text-primary">
                       {currentLangObj.short}
@@ -426,17 +467,17 @@ export function SettingsView() {
                 {settings.speechRate.toFixed(1)}×
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-1 rounded-[12px] bg-muted/85 p-1 dark:bg-[#141416]">
               {[0.8, 1.0, 1.2].map((rate) => (
                 <button
                   key={rate}
                   type="button"
                   onClick={() => updateSettings({ speechRate: rate })}
                   className={cn(
-                    'h-9 rounded-xl border font-mono text-xs font-medium transition-all active:scale-[0.98] cursor-pointer',
+                    'h-8 rounded-[9px] font-mono text-xs font-medium transition-all active:scale-[0.98] cursor-pointer',
                     Math.abs(settings.speechRate - rate) < 0.05
-                      ? 'border-primary bg-accent text-accent-foreground'
-                      : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                      ? 'bg-card text-foreground shadow-[var(--apple-shadow-card)] dark:bg-[#3a3a3c]'
+                      : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
                   {rate.toFixed(1)}×
@@ -462,7 +503,7 @@ export function SettingsView() {
             </Button>
           </div>
 
-          <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 px-3.5 py-3 cursor-pointer">
+          <div className="flex items-center justify-between gap-3 rounded-[12px] border border-border bg-muted/45 px-3.5 py-3">
             <div>
               <div className="text-xs font-semibold text-foreground">
                 Mostrar botón de Palabra del Día
@@ -471,15 +512,12 @@ export function SettingsView() {
                 Acceso rápido debajo de la barra de búsqueda
               </div>
             </div>
-            <input
-              type="checkbox"
+            <IosSwitch
               checked={settings.showWordOfDay}
-              onChange={(e) =>
-                updateSettings({ showWordOfDay: e.target.checked })
-              }
-              className="h-4 w-4 accent-primary"
+              onChange={(next) => updateSettings({ showWordOfDay: next })}
+              label="Mostrar botón de Palabra del Día"
             />
-          </label>
+          </div>
         </div>
       </DisclosureAccordion>
 
@@ -496,19 +534,19 @@ export function SettingsView() {
       >
         <div className="space-y-4">
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl border border-border bg-muted/40 p-3">
+            <div className="rounded-[12px] border border-border bg-muted/45 p-3">
               <div className="font-mono text-lg font-bold text-foreground">
                 {favorites.length}
               </div>
               <div className="text-[11px] text-muted-foreground">Favoritos</div>
             </div>
-            <div className="rounded-xl border border-border bg-muted/40 p-3">
+            <div className="rounded-[12px] border border-border bg-muted/45 p-3">
               <div className="font-mono text-lg font-bold text-foreground">
                 {history.length}
               </div>
               <div className="text-[11px] text-muted-foreground">Historial</div>
             </div>
-            <div className="rounded-xl border border-border bg-muted/40 p-3">
+            <div className="rounded-[12px] border border-border bg-muted/45 p-3">
               <div className="font-mono text-lg font-bold text-foreground">
                 {savedTranslations.length}
               </div>
@@ -522,8 +560,8 @@ export function SettingsView() {
           </Button>
 
           {/* Two-step protected Danger Zone */}
-          <div className="space-y-2 rounded-2xl border border-red-500/20 bg-red-500/5 p-3">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-red-600 dark:text-red-400">
+          <div className="space-y-2 rounded-[14px] border border-[#ff3b30]/25 bg-[#ff3b30]/[0.05] p-3 dark:border-[#ff453a]/25 dark:bg-[#ff453a]/[0.08]">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#d70015] dark:text-[#ff453a]">
               <AlertTriangle className="h-3.5 w-3.5" />
               Acciones de limpieza (confirmación en 2 pasos)
             </div>

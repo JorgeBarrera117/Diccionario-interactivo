@@ -5,11 +5,11 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, X } from 'lucide-react';
+import { ChevronDown, X, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /* -------------------------------------------------------------------------- */
-/* 1. DisclosureAccordion                                                     */
+/* 1. DisclosureAccordion (Apple Grouped Inset Section)                       */
 /* -------------------------------------------------------------------------- */
 
 interface DisclosureAccordionProps {
@@ -49,8 +49,7 @@ export function DisclosureAccordion({
   return (
     <div
       className={cn(
-        'overflow-hidden rounded-2xl border border-border bg-card transition-colors',
-        isOpen && 'border-primary/25',
+        'overflow-hidden rounded-[14px] border border-border bg-card shadow-[var(--apple-shadow-card)] transition-colors',
         className
       )}
     >
@@ -58,7 +57,7 @@ export function DisclosureAccordion({
         type="button"
         aria-expanded={isOpen}
         onClick={toggle}
-        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/40 cursor-pointer"
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50 cursor-pointer"
       >
         <div className="flex min-w-0 items-center gap-2.5">
           {icon && <span className="shrink-0 text-primary">{icon}</span>}
@@ -79,7 +78,7 @@ export function DisclosureAccordion({
           <ChevronDown
             className={cn(
               'h-4 w-4 text-muted-foreground transition-transform duration-200',
-              isOpen && 'rotate-180 text-primary'
+              isOpen && 'rotate-180 text-foreground'
             )}
           />
         </div>
@@ -88,7 +87,7 @@ export function DisclosureAccordion({
       {isOpen && (
         <div
           className={cn(
-            'border-t border-border/70 px-4 py-4',
+            'border-t border-border/80 px-4 py-4',
             contentClassName
           )}
         >
@@ -100,7 +99,7 @@ export function DisclosureAccordion({
 }
 
 /* -------------------------------------------------------------------------- */
-/* 2. ActionMenu (Popover / Kebab Menu)                                       */
+/* 2. ActionMenu (macOS Crisp Solid Popover Menu)                             */
 /* -------------------------------------------------------------------------- */
 
 interface ActionMenuProps {
@@ -157,7 +156,7 @@ export function ActionMenu({
             setOpen((o) => !o);
           }
         }}
-        className="flex w-full cursor-pointer rounded-xl transition-transform active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/45"
+        className="flex w-full cursor-pointer rounded-[10px] transition-transform active:scale-[0.98] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/35"
       >
         {trigger}
       </div>
@@ -166,7 +165,7 @@ export function ActionMenu({
         <div
           role="menu"
           className={cn(
-            'absolute z-50 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-border bg-card p-1.5 shadow-xl ring-1 ring-black/5 dark:ring-white/5',
+            'absolute z-50 max-w-[calc(100vw-1.5rem)] rounded-[14px] border border-border bg-[var(--bg-menu)] p-1.5 shadow-[var(--apple-shadow-menu)]',
             direction === 'up' ? 'bottom-full mb-1.5' : 'mt-1.5',
             widthClass,
             align === 'right' ? 'right-0' : 'left-0'
@@ -202,29 +201,37 @@ export function ActionMenuItem({
       role="menuitem"
       onClick={onClick}
       className={cn(
-        'flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors cursor-pointer',
+        'flex w-full items-center justify-between gap-2.5 rounded-[9px] px-2.5 py-2 text-left text-[13px] font-medium transition-colors cursor-pointer',
         danger
-          ? 'text-red-600 hover:bg-red-500/10 dark:text-red-400'
+          ? 'text-[#ff3b30] hover:bg-[#ff3b30]/12 dark:text-[#ff453a] dark:hover:bg-[#ff453a]/15'
           : active
-            ? 'bg-accent text-accent-foreground'
+            ? 'bg-primary text-primary-foreground'
             : 'text-foreground hover:bg-muted'
       )}
     >
       <span className="flex min-w-0 items-center gap-2">
-        {icon && <span className="shrink-0 opacity-80">{icon}</span>}
+        {icon && <span className={cn('shrink-0', !active && 'opacity-80')}>{icon}</span>}
         <span className="truncate">{label}</span>
       </span>
-      {hint && (
-        <span className="shrink-0 text-[11px] text-muted-foreground">
-          {hint}
-        </span>
-      )}
+      <span className="flex shrink-0 items-center gap-1.5">
+        {hint && (
+          <span
+            className={cn(
+              'text-[11px]',
+              active ? 'text-primary-foreground/85' : 'text-muted-foreground'
+            )}
+          >
+            {hint}
+          </span>
+        )}
+        {active && <Check className="h-3.5 w-3.5 shrink-0" />}
+      </span>
     </button>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/* 3. ContentModal (Portal Modal / Mobile Bottom-Sheet)                       */
+/* 3. ContentModal (iOS Bottom Sheet / macOS Crisp Modal, zero backdrop-blur) */
 /* -------------------------------------------------------------------------- */
 
 interface ContentModalProps {
@@ -266,7 +273,7 @@ export function ContentModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 sm:items-center sm:p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -275,10 +282,15 @@ export function ContentModal({
         role="dialog"
         aria-modal="true"
         className={cn(
-          'flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-border bg-card shadow-2xl sm:rounded-2xl',
+          'flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-[22px] border border-border bg-card shadow-[var(--apple-shadow-modal)] sm:rounded-[18px]',
           maxWidthClass
         )}
       >
+        {/* iOS Sheet Grabber on Mobile */}
+        <div className="flex justify-center pt-2 sm:hidden" aria-hidden="true">
+          <span className="h-1 w-9 rounded-full bg-muted-foreground/35" />
+        </div>
+
         <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
           <div className="flex min-w-0 items-center gap-2.5">
             {icon && <span className="shrink-0 text-primary">{icon}</span>}
@@ -294,15 +306,15 @@ export function ContentModal({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-2">
             {headerActions}
             <button
               type="button"
               onClick={onClose}
               aria-label="Cerrar ventana"
-              className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-border hover:text-foreground cursor-pointer"
             >
-              <X className="h-4 w-4" />
+              <X className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>

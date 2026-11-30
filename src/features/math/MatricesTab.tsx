@@ -323,10 +323,10 @@ export function MatricesTab() {
 
       {!error && resultTex && (
         <div className="space-y-3">
-          <Card className="border-primary/30 bg-accent/40">
+          <Card>
             <CardContent className="p-5">
-              <div className="overflow-x-auto rounded-xl border border-border bg-card p-4 text-center">
-                <KatexMath tex={resultTex} display className="text-lg" />
+              <div className="overflow-x-auto rounded-[12px] border border-border bg-muted/50 p-4 text-center">
+                <KatexMath tex={resultTex} display className="text-lg text-foreground" />
               </div>
             </CardContent>
           </Card>

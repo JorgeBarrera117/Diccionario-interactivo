@@ -169,7 +169,7 @@ export function SolutionsTab() {
               onInsert={(snippet) => setMolN((prev) => prev + snippet)}
             />
 
-            <div className="rounded-2xl border border-primary/25 bg-accent/40 p-4 text-center text-primary">
+            <div className="rounded-[14px] border border-border bg-muted/55 p-4 text-center text-foreground">
               {molarityTex ? (
                 <KatexMath tex={molarityTex} display className="text-lg font-semibold" />
               ) : (
@@ -241,7 +241,7 @@ export function SolutionsTab() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-primary/25 bg-accent/40 p-4 text-center text-primary">
+            <div className="rounded-[14px] border border-border bg-muted/55 p-4 text-center text-foreground">
               {dilutionTex ? (
                 <KatexMath tex={dilutionTex} display className="text-lg font-semibold" />
               ) : (

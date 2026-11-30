@@ -324,14 +324,14 @@ export function BalancerTab() {
 
       {result && balancedTex && (
         <div className="space-y-3">
-          <Card className="border-primary/30 bg-accent/40">
+          <Card>
             <CardContent className="space-y-3 p-5">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
-                <CheckCircle2 className="h-4 w-4" />
+              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <CheckCircle2 className="h-4 w-4 text-primary" />
                 Ecuación balanceada
               </div>
-              <div className="overflow-x-auto rounded-xl border border-border bg-card p-4 text-center">
-                <KatexMath tex={balancedTex} display className="text-lg sm:text-xl" />
+              <div className="overflow-x-auto rounded-[12px] border border-border bg-muted/55 p-4 text-center">
+                <KatexMath tex={balancedTex} display className="text-lg text-foreground sm:text-xl" />
               </div>
             </CardContent>
           </Card>

@@ -1048,7 +1048,7 @@ export function DictionaryView() {
             {showDropdown && suggestions.length > 0 && (
               <ul
                 role="listbox"
-                className="absolute top-full right-0 left-0 z-30 mt-1.5 max-h-64 overflow-y-auto rounded-2xl border border-border bg-card p-1.5 shadow-xl"
+                className="absolute top-full right-0 left-0 z-30 mt-1.5 max-h-64 overflow-y-auto rounded-[14px] border border-border bg-[var(--bg-menu)] p-1.5 shadow-[var(--apple-shadow-menu)]"
               >
                 {suggestions.map((word, idx) => (
                   <li key={word}>
@@ -1059,14 +1059,19 @@ export function DictionaryView() {
                         void runSearch(word);
                       }}
                       className={cn(
-                        'flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition-colors cursor-pointer',
+                        'flex w-full items-center justify-between rounded-[9px] px-3 py-2 text-left text-[13px] transition-colors cursor-pointer',
                         idx === selectedIdx
-                          ? 'bg-accent text-accent-foreground font-medium'
+                          ? 'bg-primary text-primary-foreground font-medium'
                           : 'text-foreground hover:bg-muted'
                       )}
                     >
                       <span className="truncate">{word}</span>
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                      <ArrowRight
+                        className={cn(
+                          'h-3.5 w-3.5 shrink-0',
+                          idx === selectedIdx ? 'text-primary-foreground/80' : 'text-muted-foreground'
+                        )}
+                      />
                     </button>
                   </li>
                 ))}
@@ -1082,11 +1087,11 @@ export function DictionaryView() {
               <button
                 type="button"
                 onClick={() => setWodOpen(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-primary/25 bg-accent/50 px-3 text-xs font-medium text-foreground transition-all active:scale-[0.98] hover:border-primary/50 hover:bg-accent cursor-pointer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-medium text-foreground shadow-[var(--apple-shadow-card)] transition-colors active:scale-[0.98] hover:bg-muted/70 cursor-pointer"
               >
                 <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
                 <span className="hidden text-muted-foreground sm:inline">Palabra del día:</span>
-                <span className="font-serif font-semibold text-primary">{dailyWord}</span>
+                <span className="font-serif font-semibold text-foreground">{dailyWord}</span>
               </button>
             )}
 

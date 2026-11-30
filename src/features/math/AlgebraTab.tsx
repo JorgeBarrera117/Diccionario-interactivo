@@ -226,10 +226,10 @@ export function AlgebraTab({ onSendToGraph }: AlgebraTabProps) {
 
       {result && (
         <div className="space-y-3">
-          <Card className="border-primary/30 bg-accent/40">
+          <Card>
             <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Resultado final
                 </p>
                 <div className="mt-1 overflow-x-auto text-xl font-semibold text-foreground">

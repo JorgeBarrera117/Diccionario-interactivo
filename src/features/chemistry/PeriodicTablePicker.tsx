@@ -130,7 +130,7 @@ export function PeriodicTablePicker({
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-end justify-center p-0 sm:items-center sm:p-4">
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
+        className="fixed inset-0 bg-black/50"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -138,8 +138,11 @@ export function PeriodicTablePicker({
       <div
         role="dialog"
         aria-label="Selector rápido de Tabla Periódica"
-        className="relative z-10 flex max-h-[90dvh] w-full max-w-6xl flex-col overflow-hidden rounded-t-2xl border border-border bg-card shadow-2xl sm:rounded-2xl"
+        className="relative z-10 flex max-h-[90dvh] w-full max-w-6xl flex-col overflow-hidden rounded-t-[22px] border border-border bg-card shadow-[var(--apple-shadow-modal)] sm:rounded-[18px]"
       >
+        <div className="flex justify-center pt-2 sm:hidden" aria-hidden="true">
+          <span className="h-1 w-9 rounded-full bg-muted-foreground/35" />
+        </div>
         {/* Top Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-2.5 sm:px-4 sm:py-3">
           <div className="flex items-center gap-2">
@@ -195,15 +198,14 @@ export function PeriodicTablePicker({
               Listo
             </Button>
 
-            <Button
-              variant="ghost"
-              size="icon"
+            <button
+              type="button"
               onClick={onClose}
               aria-label="Cerrar tabla periódica"
-              className="h-8 w-8"
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-border/70 hover:text-foreground cursor-pointer"
             >
               <X className="h-4 w-4" />
-            </Button>
+            </button>
           </div>
         </div>
 

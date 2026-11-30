@@ -271,7 +271,7 @@ export function PhysicsView() {
               variant="outline"
               size="sm"
               onClick={() => setCatalogOpen(true)}
-              className="h-9 gap-2 rounded-xl border-primary/35 text-xs font-semibold text-foreground hover:bg-accent"
+              className="h-9 gap-2 text-xs font-semibold text-foreground"
             >
               <LayoutGrid className="h-3.5 w-3.5 text-primary" />
               <span>Cambiar fórmula</span>
@@ -285,9 +285,9 @@ export function PhysicsView() {
                 variant="outline"
                 size="sm"
                 onClick={() => setMagicOpen(true)}
-                className="h-9 gap-1.5 rounded-xl border-primary/35 bg-accent/40 text-xs font-semibold text-primary hover:bg-accent"
+                className="h-9 gap-1.5 text-xs font-semibold text-foreground"
               >
-                <Sparkles className="h-3.5 w-3.5" />
+                <Sparkles className="h-3.5 w-3.5 text-primary" />
                 Lector de problemas
               </Button>
 
@@ -443,12 +443,12 @@ export function PhysicsView() {
 
           {solution && (
             <div className="space-y-3">
-              <Card className="border-primary/30 bg-accent/40">
+              <Card>
                 <CardContent className="space-y-2 p-5 text-center">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                     Resultado — {solution.targetLabel}
                   </p>
-                  <div className="overflow-x-auto rounded-xl border border-primary/25 bg-card py-3 text-primary">
+                  <div className="overflow-x-auto rounded-[12px] border border-border bg-muted/55 py-3 text-foreground">
                     <KatexMath
                       tex={`${solution.targetSymbolTex} = ${solution.valueTex}${solution.unitTex ? `\\,${solution.unitTex}` : ''}`}
                       display

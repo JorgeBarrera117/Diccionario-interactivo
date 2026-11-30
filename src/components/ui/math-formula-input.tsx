@@ -223,7 +223,7 @@ export function MathFormulaInput({
     <div className={cn('space-y-3', className)}>
       {/* 2D Visual MathLive Editor Box */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
-        <div className="relative flex min-h-12 min-w-0 flex-1 items-center rounded-2xl border border-border bg-card shadow-2xs transition-all focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25 sm:min-h-14">
+        <div className="relative flex min-h-12 min-w-0 flex-1 items-center rounded-[12px] border border-border bg-card shadow-[var(--apple-shadow-card)] transition-all focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/25 sm:min-h-13">
           <div ref={hostRef} className="min-w-0 flex-1 overflow-x-auto px-1" />
 
           <div className="mr-2 flex shrink-0 items-center gap-1">
@@ -245,10 +245,10 @@ export function MathFormulaInput({
                 aria-expanded={keypadOpen}
                 title={keypadOpen ? 'Ocultar teclado de fórmulas' : 'Abrir teclado de fórmulas'}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer',
+                  'inline-flex items-center gap-1.5 rounded-[9px] border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer',
                   keypadOpen
-                    ? 'border-primary/40 bg-accent text-primary'
-                    : 'border-border bg-muted/40 text-muted-foreground hover:border-primary/30 hover:text-foreground'
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-border bg-muted/60 text-muted-foreground hover:text-foreground'
                 )}
               >
                 <Keyboard className="h-3.5 w-3.5" />
@@ -268,7 +268,7 @@ export function MathFormulaInput({
           <button
             type="button"
             onClick={onSubmit}
-            className="inline-flex h-12 shrink-0 items-center justify-center rounded-2xl bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-2xs transition-opacity hover:opacity-90 active:scale-[0.99] cursor-pointer sm:h-auto"
+            className="inline-flex h-12 shrink-0 items-center justify-center rounded-[12px] bg-primary px-6 text-sm font-medium text-primary-foreground shadow-[var(--apple-shadow-card)] transition-all hover:brightness-105 active:scale-[0.98] cursor-pointer sm:h-auto"
           >
             {submitLabel}
           </button>
@@ -441,10 +441,10 @@ function KeyButton({
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => onPress(spec.insert)}
       className={cn(
-        'flex h-11 items-center justify-center rounded-xl border px-1 text-sm font-medium transition-all active:scale-95 cursor-pointer',
+        'flex h-11 items-center justify-center rounded-[10px] border px-1 text-sm font-medium transition-colors active:scale-95 cursor-pointer',
         spec.accent
-          ? 'border-primary/30 bg-accent text-accent-foreground hover:bg-primary/20'
-          : 'border-border bg-card text-foreground hover:border-primary/40 hover:bg-muted'
+          ? 'border-border bg-muted/85 text-primary hover:bg-muted'
+          : 'border-border bg-card text-foreground hover:bg-muted/70'
       )}
     >
       <KatexMath tex={spec.tex} />

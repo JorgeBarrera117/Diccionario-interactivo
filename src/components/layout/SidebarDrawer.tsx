@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { X, Clock, Trash2, ArrowUpRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppStore } from '@/store/useAppStore';
-import { Button } from '@/components/ui/button';
 
 export function SidebarDrawer() {
   const open = useAppStore((s) => s.sidebarOpen);
@@ -31,7 +30,7 @@ export function SidebarDrawer() {
   return createPortal(
     <div className="fixed inset-0 z-[60] flex">
       <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-black/45 transition-opacity"
         onClick={() => setOpen(false)}
         aria-hidden="true"
       />
@@ -39,7 +38,7 @@ export function SidebarDrawer() {
       <aside
         role="dialog"
         aria-label="Historial de búsquedas"
-        className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col border-r border-border bg-card shadow-2xl"
+        className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col border-r border-border bg-card shadow-[var(--apple-shadow-modal)]"
       >
         <div className="flex h-14 items-center justify-between border-b border-border px-4">
           <div className="flex items-center gap-2">
@@ -52,14 +51,14 @@ export function SidebarDrawer() {
               Historial reciente
             </span>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
+          <button
+            type="button"
             onClick={() => setOpen(false)}
             aria-label="Cerrar panel"
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-border hover:text-foreground cursor-pointer"
           >
-            <X className="h-4 w-4" />
-          </Button>
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-4">

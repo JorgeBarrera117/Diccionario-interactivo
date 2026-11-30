@@ -59,14 +59,14 @@ export function CommandPalette() {
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-start justify-center px-4 pt-[12vh]">
       <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-[2px]"
+        className="fixed inset-0 bg-black/45"
         onClick={() => setOpen(false)}
         aria-hidden="true"
       />
 
       <Command
         label="Paleta de comandos de SolverX"
-        className="relative z-10 w-full max-w-xl overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
+        className="relative z-10 w-full max-w-xl overflow-hidden rounded-[16px] border border-border bg-[var(--bg-menu)] shadow-[var(--apple-shadow-modal)]"
       >
         <div className="flex items-center gap-2.5 border-b border-border px-4">
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" />

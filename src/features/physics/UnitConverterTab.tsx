@@ -243,7 +243,7 @@ export function UnitConverterTab() {
           </div>
 
           {valid && (
-            <div className="overflow-x-auto rounded-xl border border-primary/25 bg-accent/40 p-4 text-center text-primary">
+            <div className="overflow-x-auto rounded-[14px] border border-border bg-muted/55 p-4 text-center text-foreground">
               <KatexMath
                 tex={`${num}\\,${fromUnit.tex} = ${formatResultNumber(converted, decimalPlaces, scientificNotation)}\\,${toUnit.tex}`}
                 display

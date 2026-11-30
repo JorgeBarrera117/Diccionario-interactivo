@@ -333,18 +333,18 @@ export function ChemistryView() {
 
               {analysis && !('error' in analysis) && (
                 <div className="space-y-3">
-                  <div className="flex flex-col gap-3 rounded-2xl border border-primary/25 bg-accent/40 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-col gap-3 rounded-[14px] border border-border bg-muted/55 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0 flex-1 overflow-x-auto text-center sm:text-left">
                       <KatexMath
                         tex={`M\\left(${analysis.latex}\\right) = ${analysis.totalMassTex}\\,\\text{g/mol}`}
                         display
-                        className="text-base font-semibold text-primary sm:text-lg"
+                        className="text-base font-semibold text-foreground sm:text-lg"
                       />
                     </div>
                     <Button
                       variant="outline"
                       size="sm"
-                      className="w-full shrink-0 rounded-xl text-xs sm:w-auto"
+                      className="w-full shrink-0 sm:w-auto"
                       onClick={() => {
                         setMolarMassInput(analysis.totalMass.toFixed(3));
                         setMolesOpen(true);
@@ -535,14 +535,14 @@ export function ChemistryView() {
               )}
 
               {gasSolution && (
-                <div className="space-y-1.5 rounded-xl border border-primary/25 bg-accent/40 p-3.5 text-center">
+                <div className="space-y-1.5 rounded-[14px] border border-border bg-muted/55 p-4 text-center">
                   <div className="overflow-x-auto text-xs text-muted-foreground">
                     <KatexMath
                       tex={`${gasSolution.formulaTex} \\implies ${gasSolution.substitutionTex}`}
                       display
                     />
                   </div>
-                  <div className="text-lg font-semibold text-primary">
+                  <div className="text-lg font-semibold text-foreground">
                     <KatexMath tex={gasSolution.resultTex} display />
                   </div>
                 </div>

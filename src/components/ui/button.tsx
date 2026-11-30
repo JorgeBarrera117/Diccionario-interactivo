@@ -3,19 +3,20 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[10px] text-sm font-medium transition-[background-color,border-color,color,opacity,transform] duration-150 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/35 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 cursor-pointer',
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground shadow-2xs hover:opacity-90',
+        default:
+          'bg-primary text-primary-foreground shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:brightness-105 active:brightness-95',
         secondary:
-          'border border-border bg-muted text-foreground hover:bg-border/60',
+          'bg-muted text-foreground hover:bg-border/70',
         outline:
-          'border border-border bg-card text-foreground hover:border-primary/35 hover:bg-muted/60',
+          'border border-border bg-card text-foreground shadow-[0_1px_1px_rgba(0,0,0,0.03)] hover:bg-muted/70',
         ghost:
           'text-muted-foreground hover:bg-muted hover:text-foreground',
         destructive:
-          'border border-red-500/30 bg-red-600 text-white hover:bg-red-700',
+          'bg-[#ff3b30] text-white hover:bg-[#e03228] dark:bg-[#ff453a] dark:hover:bg-[#e83c32]',
       },
       size: {
         default: 'h-10 px-4 py-2',
