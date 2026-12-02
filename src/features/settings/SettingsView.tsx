@@ -273,7 +273,7 @@ export function SettingsView() {
         id: 'about' as const,
         title: 'Acerca de y Atajos',
         subtitle: 'Versión, plataforma y atajos de teclado',
-        summary: 'v2.0.0',
+        summary: 'v2.1.0',
         keywords: 'version acerca informacion plataforma android windows web atajos teclado ctrl esc',
         icon: Info,
         badgeBg: 'bg-[#6e6e73] dark:bg-[#636366]',
@@ -307,7 +307,7 @@ export function SettingsView() {
   const handleExport = () => {
     const payload = {
       app: 'SolverX',
-      version: '2.0.0',
+      version: '2.1.0',
       exportedAt: new Date().toISOString(),
       language,
       settings,
@@ -1015,7 +1015,7 @@ export function SettingsView() {
                 Solver<span className="text-primary">X</span>
               </h3>
               <Badge variant="secondary" className="font-mono text-[11px]">
-                v2.0.0
+                v2.1.0
               </Badge>
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
@@ -1149,7 +1149,7 @@ export function SettingsView() {
 
           <div className="border-t border-border px-4 py-3 text-[11px] text-muted-foreground">
             <div className="flex items-center justify-between">
-              <span>SolverX v2.0.0</span>
+              <span>SolverX v2.1.0</span>
               <kbd className="rounded-[5px] border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px]">
                 Esc
               </kbd>
@@ -1297,7 +1297,7 @@ export function SettingsView() {
               )}
 
               <p className="pt-2 text-center text-[11px] text-muted-foreground">
-                SolverX v2.0.0 · {platform.label}
+                SolverX v2.1.0 · {platform.label}
               </p>
             </div>
           ) : (
