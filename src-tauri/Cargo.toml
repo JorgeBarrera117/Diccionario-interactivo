@@ -1,6 +1,6 @@
 [package]
 name = "solverx"
-version = "2.1.1"
+version = "2.2.0"
 description = "SolverX — Diccionario, Traductor y Laboratorio STEM"
 authors = ["Jorge Barrera"]
 edition = "2021"

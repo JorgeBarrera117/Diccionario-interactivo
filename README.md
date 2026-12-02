@@ -6,11 +6,11 @@
 
 **Diccionario interactivo multilingüe, traductor instantáneo y laboratorio STEM (Matemáticas, Física y Química) 100 % offline-first.**
 
-[![Versión](https://img.shields.io/badge/release-v2.1.1-0071e3?style=flat-square)](https://github.com/JorgeBarrera117/Diccionario-interactivo/releases/latest)
+[![Versión](https://img.shields.io/badge/release-v2.2.0-0071e3?style=flat-square)](https://github.com/JorgeBarrera117/Diccionario-interactivo/releases/latest)
 [![Web App](https://img.shields.io/badge/Web%20PWA-GitHub%20Pages-30d158?style=flat-square)](https://jorgebarrera117.github.io/Diccionario-interactivo/)
 [![Android](https://img.shields.io/badge/Android-APK%20%26%20AAB-3ddc84?style=flat-square&logo=android&logoColor=white)](https://github.com/JorgeBarrera117/Diccionario-interactivo/releases/latest)
-[![Windows](https://img.shields.io/badge/Windows-Setup%20%26%20Portable-0078d4?style=flat-square&logo=windows&logoColor=white)](https://github.com/JorgeBarrera117/Diccionario-interactivo/releases/tag/v2.1.0)
-[![Stack](https://img.shields.io/badge/React%2019-TypeScript%20%2B%20Vite%206-61dafb?style=flat-square)](https://react.dev/)
+[![Windows](https://img.shields.io/badge/Windows-Rust%20%2B%20Tauri%20v2%20(~3%20MB)-0078d4?style=flat-square&logo=windows&logoColor=white)](https://github.com/JorgeBarrera117/Diccionario-interactivo/releases/latest)
+[![Stack](https://img.shields.io/badge/React%2019-TypeScript%20%2B%20Rust-61dafb?style=flat-square)](https://react.dev/)
 
 [**Abrir Web App (PWA)**](https://jorgebarrera117.github.io/Diccionario-interactivo/) · [**Descargar Android y Windows**](https://github.com/JorgeBarrera117/Diccionario-interactivo/releases/latest) · [**Historial de cambios**](CHANGELOG.md) · [**Guía de Releases y Firma**](docs/RELEASES.md)
 
@@ -18,17 +18,17 @@
 
 ---
 
-## Descargas oficiales (`v2.1.1` Android / `v2.1.0` Windows)
+## Descargas oficiales (`v2.2.0`)
 
-Todos los ejecutables se distribuyen firmados digitalmente con archivo `SHA256SUMS.txt` en la sección de [Releases de GitHub](https://github.com/JorgeBarrera117/Diccionario-interactivo/releases):
+Todos los ejecutables se distribuyen firmados digitalmente con archivo `SHA256SUMS.txt` en la sección de [Releases de GitHub](https://github.com/JorgeBarrera117/Diccionario-interactivo/releases/latest):
 
 | Plataforma | Archivo | Descripción |
 |---|---|---|
 | **Web / PWA** | [GitHub Pages](https://jorgebarrera117.github.io/Diccionario-interactivo/) | Instalable como PWA con soporte offline |
-| **Android** | `SolverX-2.1.1-android-signed.apk` | Instalador directo firmado (V1/V2/V3) con soporte Android 15/16 |
-| **Android (Play)** | `SolverX-2.1.1-android-signed.aab` | Android App Bundle firmado para Google Play |
-| **Windows (x64)** | `SolverX-Setup-2.1.0-win-x64.exe` | Instalador NSIS firmado con Authenticode ([v2.1.0](https://github.com/JorgeBarrera117/Diccionario-interactivo/releases/tag/v2.1.0)) |
-| **Windows (Portable)** | `SolverX-Portable-2.1.0-win-x64.exe` | Ejecutable portable sin instalación ([v2.1.0](https://github.com/JorgeBarrera117/Diccionario-interactivo/releases/tag/v2.1.0)) |
+| **Windows (x64 · Rust/Tauri)** | `SolverX-Setup-2.2.0-win-x64.exe` | Instalador NSIS ultraligero (~3 MB) firmado con Authenticode |
+| **Windows (Portable · Rust/Tauri)** | `SolverX-Portable-2.2.0-win-x64.exe` | Ejecutable portable (~5 MB) sin instalación, firmado |
+| **Android** | `SolverX-2.2.0-android-signed.apk` | Instalador directo firmado (V1/V2/V3) con soporte Android 15/16 |
+| **Android (Play)** | `SolverX-2.2.0-android-signed.aab` | Android App Bundle firmado para Google Play |
 | **Integridad** | `SHA256SUMS.txt` + `SolverX-Windows-Cert.cer` | Checksums SHA-256 y certificado público de Windows |
 
 ---

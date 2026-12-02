@@ -4,6 +4,16 @@ Todos los cambios relevantes de **SolverX** se documentan en este archivo siguie
 
 ---
 
+## [2.2.0] — 2026-12-02
+
+### Añadido
+- **Nueva app de escritorio Windows con Rust + Tauri v2:**
+  - Reducción de peso de **124 MB → ~3 MB** en el instalador NSIS (**41× más ligero**) y de **110 MB → ~5 MB** en el ejecutable portable (**22× más ligero**), con arranque instantáneo y menor consumo de RAM.
+  - Motores STEM nativos en Rust (`src-tauri/src/stem.rs`) con pruebas unitarias `cargo test`: evaluador científico, analizador de masa molar de 118 elementos, balanceador químico por eliminación de Gauss con aritmética racional exacta (`i128`) y estadística descriptiva.
+  - Detección automática del entorno `Windows · Rust (Tauri v2)` en Ajustes y soporte de compilación móvil preparado en `src-tauri/`.
+
+---
+
 ## [2.1.1] — 2026-12-01
 
 ### Corregido
