@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, startTransition, Suspense, useState } from 'react';
 import {
   Calculator,
   Sigma,
@@ -6,16 +6,34 @@ import {
   Grid2X2,
   BarChart3,
   HelpCircle,
+  Loader2,
 } from 'lucide-react';
 import { CalculatorTab } from './CalculatorTab';
-import { AlgebraTab } from './AlgebraTab';
-import { GrapherTab } from './GrapherTab';
-import { MatricesTab } from './MatricesTab';
-import { StatsTab } from './StatsTab';
 import { ActionMenu } from '@/components/ui/disclosure';
 import { cn } from '@/lib/utils';
 
+const AlgebraTab = lazy(() =>
+  import('./AlgebraTab').then((m) => ({ default: m.AlgebraTab }))
+);
+const GrapherTab = lazy(() =>
+  import('./GrapherTab').then((m) => ({ default: m.GrapherTab }))
+);
+const MatricesTab = lazy(() =>
+  import('./MatricesTab').then((m) => ({ default: m.MatricesTab }))
+);
+const StatsTab = lazy(() =>
+  import('./StatsTab').then((m) => ({ default: m.StatsTab }))
+);
+
 type MathSubTab = 'calc' | 'algebra' | 'graph' | 'matrices' | 'stats';
+
+const SHORT_LABELS: Record<MathSubTab, string> = {
+  calc: 'Calc',
+  algebra: 'Álgebra',
+  graph: 'Gráfica',
+  matrices: 'Matrices',
+  stats: 'Estad.',
+};
 
 const SUBTABS: Array<{
   id: MathSubTab;
@@ -55,6 +73,14 @@ const SUBTABS: Array<{
   },
 ];
 
+function TabFallback() {
+  return (
+    <div className="flex items-center justify-center py-14 text-muted-foreground">
+      <Loader2 className="h-5 w-5 animate-spin text-primary" />
+    </div>
+  );
+}
+
 export function MathView() {
   const [subTab, setSubTab] = useState<MathSubTab>('calc');
   const [graphExpr, setGraphExpr] = useState<string | undefined>(undefined);
@@ -68,27 +94,20 @@ export function MathView() {
           {SUBTABS.map((t) => {
             const Icon = t.icon;
             const active = subTab === t.id;
-            const shortMap: Record<MathSubTab, string> = {
-              calc: 'Calc',
-              algebra: 'Álgebra',
-              graph: 'Gráfica',
-              matrices: 'Matrices',
-              stats: 'Estad.',
-            };
             return (
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setSubTab(t.id)}
+                onClick={() => startTransition(() => setSubTab(t.id))}
                 className={cn(
-                  'inline-flex shrink-0 items-center gap-1 rounded-[8px] px-2.5 py-1.5 text-xs font-medium transition-all sm:gap-1.5 sm:px-3 cursor-pointer',
+                  'inline-flex shrink-0 items-center gap-1 rounded-[8px] px-2.5 py-1.5 text-xs font-medium transition-colors sm:gap-1.5 sm:px-3 cursor-pointer',
                   active
                     ? 'bg-card text-foreground shadow-[var(--apple-shadow-card)] ring-1 ring-border/60'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
                 <Icon className={cn('h-3.5 w-3.5 shrink-0', active && 'text-primary')} />
-                <span className="sm:hidden">{shortMap[t.id]}</span>
+                <span className="sm:hidden">{SHORT_LABELS[t.id]}</span>
                 <span className="hidden sm:inline">{t.label}</span>
               </button>
             );
@@ -119,18 +138,22 @@ export function MathView() {
         </ActionMenu>
       </div>
 
-      {subTab === 'calc' && <CalculatorTab />}
-      {subTab === 'algebra' && (
-        <AlgebraTab
-          onSendToGraph={(expr) => {
-            setGraphExpr(expr);
-            setSubTab('graph');
-          }}
-        />
-      )}
-      {subTab === 'graph' && <GrapherTab initialExpr={graphExpr} />}
-      {subTab === 'matrices' && <MatricesTab />}
-      {subTab === 'stats' && <StatsTab />}
+      <Suspense fallback={<TabFallback />}>
+        {subTab === 'calc' && <CalculatorTab />}
+        {subTab === 'algebra' && (
+          <AlgebraTab
+            onSendToGraph={(expr) => {
+              startTransition(() => {
+                setGraphExpr(expr);
+                setSubTab('graph');
+              });
+            }}
+          />
+        )}
+        {subTab === 'graph' && <GrapherTab initialExpr={graphExpr} />}
+        {subTab === 'matrices' && <MatricesTab />}
+        {subTab === 'stats' && <StatsTab />}
+      </Suspense>
     </div>
   );
 }

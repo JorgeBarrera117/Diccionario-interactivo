@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { useAppStore } from '@/store/useAppStore';
+import { scheduleIdlePreload } from '@/lib/preload';
 import { Navbar, SidebarRail } from '@/components/layout/Navbar';
 import { MobileNav } from '@/components/layout/MobileNav';
 import { SidebarDrawer } from '@/components/layout/SidebarDrawer';
@@ -48,24 +49,31 @@ export function App() {
   const settingsOpen = useAppStore((s) => s.settingsOpen);
   const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
   const theme = useAppStore((s) => s.theme);
-  const settings = useAppStore((s) => s.settings);
+  // Subscribe only to primitive root-level settings (avoids full App re-renders on unrelated setting changes)
+  const accent = useAppStore((s) => s.settings.accent);
+  const fontScale = useAppStore((s) => s.settings.fontScale);
+  const reduceMotion = useAppStore((s) => s.settings.reduceMotion);
+  const themeMode = useAppStore((s) => s.settings.themeMode);
   const updateSettings = useAppStore((s) => s.updateSettings);
 
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', theme === 'dark');
-    root.setAttribute('data-accent', settings.accent);
-    root.setAttribute('data-font-scale', settings.fontScale);
-    root.setAttribute('data-reduce-motion', String(Boolean(settings.reduceMotion)));
-  }, [theme, settings.accent, settings.fontScale, settings.reduceMotion]);
+    root.setAttribute('data-accent', accent);
+    root.setAttribute('data-font-scale', fontScale);
+    root.setAttribute('data-reduce-motion', String(Boolean(reduceMotion)));
+  }, [theme, accent, fontScale, reduceMotion]);
 
   useEffect(() => {
-    if (settings.themeMode !== 'system' || !window.matchMedia) return;
+    if (themeMode !== 'system' || !window.matchMedia) return;
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = () => updateSettings({ themeMode: 'system' });
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
-  }, [settings.themeMode, updateSettings]);
+  }, [themeMode, updateSettings]);
+
+  // Pre-warm lightweight secondary tabs when browser is idle (skipped on 2G / Save-Data)
+  useEffect(() => scheduleIdlePreload(), []);
 
   // Native Android hardware/gesture Back button support
   useEffect(() => {
@@ -130,7 +138,7 @@ export function App() {
     <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
       <SidebarRail />
 
-      <div className="flex min-h-screen flex-col md:pl-[92px] xl:pl-64 transition-[padding] duration-200">
+      <div className="flex min-h-screen flex-col md:pl-[92px] xl:pl-64">
         <Navbar />
         <OfflineBanner />
 

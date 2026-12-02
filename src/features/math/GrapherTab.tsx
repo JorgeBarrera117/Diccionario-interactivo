@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import * as math from 'mathjs';
 import {
   ZoomIn,
@@ -14,10 +14,12 @@ import { Button } from '@/components/ui/button';
 import { KatexMath } from '@/components/ui/katex-math';
 import { MathFormulaInput } from '@/components/ui/math-formula-input';
 import { ActionMenu, ActionMenuItem } from '@/components/ui/disclosure';
-import { exprToLatex, latexToAsciiMath } from '@/lib/mathFormat';
+import { latexToAsciiMath } from '@/lib/mathFormat';
+import { exprToLatex } from '@/lib/mathLatex';
 import { useAppStore } from '@/store/useAppStore';
 
 const CURVE_COLORS = ['#0a84ff', '#30d158', '#ff9f0a', '#ff453a', '#bf5af2'];
+const EXPLICIT_PREFIX = /^(?:y|f\s*\*?\s*\(\s*x\s*\))\s*=\s*/i;
 
 const PRESETS = [
   { label: 'Parábola', latex: 'x^{2} - 4' },
@@ -25,6 +27,21 @@ const PRESETS = [
   { label: 'Seno y coseno', latex: '\\sin\\left(x\\right);\\; \\cos\\left(x\\right)' },
   { label: 'Circunferencia', latex: 'x^{2} + y^{2} = 9' },
 ];
+
+interface CompiledCurve {
+  rawPart: string;
+  color: string;
+  isImplicit: boolean;
+  compiled: math.EvalFunction | null;
+  parseError: string | null;
+}
+
+interface GraphRange {
+  xMin: number;
+  xMax: number;
+  yMin: number;
+  yMax: number;
+}
 
 interface GrapherTabProps {
   initialExpr?: string;
@@ -35,16 +52,57 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
   const [latexInput, setLatexInput] = useState(
     initialExpr ? exprToLatex(initialExpr) : 'x^{2} - 4;\\; \\sin\\left(x\\right) \\cdot 3'
   );
-  const [range, setRange] = useState({ xMin: -10, xMax: 10, yMin: -6, yMax: 6 });
+  const [range, setRange] = useState<GraphRange>({
+    xMin: -10,
+    xMax: 10,
+    yMin: -6,
+    yMax: 6,
+  });
   const [cursorCoords, setCursorCoords] = useState<{ x: number; y: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [canvasTick, setCanvasTick] = useState(0);
+  const [isInteracting, setIsInteracting] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const dragRef = useRef<{ startX: number; startY: number; orig: typeof range } | null>(
+  const dragRef = useRef<{ startX: number; startY: number; orig: GraphRange } | null>(
     null
   );
-  const pinchRef = useRef<{ dist: number; orig: typeof range } | null>(null);
+  const pinchRef = useRef<{ dist: number; orig: GraphRange } | null>(null);
+  const pendingRangeRef = useRef<GraphRange | null>(null);
+  const rangeRafRef = useRef<number | null>(null);
+  const pendingCursorRef = useRef<{ x: number; y: number } | null>(null);
+  const cursorRafRef = useRef<number | null>(null);
+
+  const scheduleRangeUpdate = useCallback((nextRange: GraphRange) => {
+    pendingRangeRef.current = nextRange;
+    if (rangeRafRef.current !== null) return;
+    rangeRafRef.current = window.requestAnimationFrame(() => {
+      rangeRafRef.current = null;
+      if (pendingRangeRef.current) {
+        setRange(pendingRangeRef.current);
+        pendingRangeRef.current = null;
+      }
+    });
+  }, []);
+
+  const scheduleCursorUpdate = useCallback((coords: { x: number; y: number }) => {
+    pendingCursorRef.current = coords;
+    if (cursorRafRef.current !== null) return;
+    cursorRafRef.current = window.requestAnimationFrame(() => {
+      cursorRafRef.current = null;
+      if (pendingCursorRef.current) {
+        setCursorCoords(pendingCursorRef.current);
+        pendingCursorRef.current = null;
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (rangeRafRef.current !== null) cancelAnimationFrame(rangeRafRef.current);
+      if (cursorRafRef.current !== null) cancelAnimationFrame(cursorRafRef.current);
+    };
+  }, []);
 
   const exportPng = () => {
     const canvas = canvasRef.current;
@@ -61,11 +119,19 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || typeof ResizeObserver === 'undefined') return;
+    let rafId: number | null = null;
     const ro = new ResizeObserver(() => {
-      setCanvasTick((t) => t + 1);
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        setCanvasTick((t) => t + 1);
+      });
     });
     ro.observe(canvas);
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   useEffect(() => {
@@ -78,23 +144,79 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
     }
   }, [initialExpr]);
 
-  const asciiInput = latexToAsciiMath(latexInput);
-  const activeExpressions = asciiInput
-    .split(';')
-    .map((p) => p.trim())
-    .filter(Boolean);
+  const asciiInput = useMemo(() => latexToAsciiMath(latexInput), [latexInput]);
+  const activeExpressions = useMemo(
+    () =>
+      asciiInput
+        .split(';')
+        .map((p) => p.trim())
+        .filter(Boolean),
+    [asciiInput]
+  );
+
+  // Pre-compile expressions ONCE per formula edit (zero recompilation during pan/zoom!)
+  const compiledCurves = useMemo<CompiledCurve[]>(() => {
+    return activeExpressions.map((rawPart, idx) => {
+      const color = CURVE_COLORS[idx % CURVE_COLORS.length];
+      try {
+        const cleaned = rawPart.replace(EXPLICIT_PREFIX, '');
+        const isImplicit = rawPart.includes('=') && !EXPLICIT_PREFIX.test(rawPart);
+        if (isImplicit) {
+          const [lhs, rhs] = rawPart.split('=');
+          return {
+            rawPart,
+            color,
+            isImplicit: true,
+            compiled: math.compile(`(${lhs}) - (${rhs})`),
+            parseError: null,
+          };
+        }
+        return {
+          rawPart,
+          color,
+          isImplicit: false,
+          compiled: math.compile(cleaned),
+          parseError: null,
+        };
+      } catch {
+        return {
+          rawPart,
+          color,
+          isImplicit: false,
+          compiled: null,
+          parseError: `No se pudo graficar: "${rawPart}"`,
+        };
+      }
+    });
+  }, [activeExpressions]);
+
+  // Memoize legend LaTeX strings so panning/hovering doesn't recompute AST->LaTeX
+  const legendItems = useMemo(
+    () =>
+      activeExpressions.map((ex, i) => ({
+        key: `${ex}-${i}`,
+        color: CURVE_COLORS[i % CURVE_COLORS.length],
+        tex: ex.includes('=') ? exprToLatex(ex) : `f_${i + 1}(x) = ${exprToLatex(ex)}`,
+      })),
+    [activeExpressions]
+  );
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return;
 
-    const dpr = window.devicePixelRatio || 1;
+    // Cap DPR at 2 to prevent 9x–16x pixel fill cost on 3x/4x mobile screens
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const width = canvas.clientWidth || 680;
     const height = canvas.clientHeight || 380;
-    canvas.width = width * dpr;
-    canvas.height = height * dpr;
+    const targetW = Math.round(width * dpr);
+    const targetH = Math.round(height * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const isDark = theme === 'dark';
@@ -102,10 +224,11 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
     ctx.fillRect(0, 0, width, height);
 
     const { xMin, xMax, yMin, yMax } = range;
-    const toCanvasX = (x: number) => ((x - xMin) / (xMax - xMin)) * width;
-    const toCanvasY = (y: number) => height - ((y - yMin) / (yMax - yMin)) * height;
-
     const xSpan = xMax - xMin;
+    const ySpan = yMax - yMin;
+    const toCanvasX = (x: number) => ((x - xMin) / xSpan) * width;
+    const toCanvasY = (y: number) => height - ((y - yMin) / ySpan) * height;
+
     const step = Math.pow(10, Math.floor(Math.log10(xSpan / 6)));
     const niceStep = xSpan / step > 12 ? step * 2 : step;
 
@@ -114,110 +237,143 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
     ctx.font = '11px ui-monospace, "SF Mono", "JetBrains Mono", monospace';
     ctx.fillStyle = isDark ? '#98989d' : '#6e6e73';
 
+    // Batch vertical & horizontal grid lines into single stroke call for speed
+    ctx.beginPath();
     for (let x = Math.ceil(xMin / niceStep) * niceStep; x <= xMax; x += niceStep) {
       const px = toCanvasX(x);
-      ctx.beginPath();
       ctx.moveTo(px, 0);
       ctx.lineTo(px, height);
-      ctx.stroke();
-      if (Math.abs(x) > 1e-9) {
-        ctx.fillText(
-          parseFloat(x.toFixed(2)).toString(),
-          px + 3,
-          Math.min(Math.max(toCanvasY(0) + 14, 14), height - 6)
-        );
-      }
     }
-
     for (let y = Math.ceil(yMin / niceStep) * niceStep; y <= yMax; y += niceStep) {
       const py = toCanvasY(y);
-      ctx.beginPath();
       ctx.moveTo(0, py);
       ctx.lineTo(width, py);
-      ctx.stroke();
+    }
+    ctx.stroke();
+
+    // Draw axis labels
+    const xAxisLabelY = Math.min(Math.max(toCanvasY(0) + 14, 14), height - 6);
+    for (let x = Math.ceil(xMin / niceStep) * niceStep; x <= xMax; x += niceStep) {
+      if (Math.abs(x) > 1e-9) {
+        ctx.fillText(parseFloat(x.toFixed(2)).toString(), toCanvasX(x) + 3, xAxisLabelY);
+      }
+    }
+    const yAxisLabelX = Math.min(Math.max(toCanvasX(0) + 5, 6), width - 34);
+    for (let y = Math.ceil(yMin / niceStep) * niceStep; y <= yMax; y += niceStep) {
       if (Math.abs(y) > 1e-9) {
-        ctx.fillText(
-          parseFloat(y.toFixed(2)).toString(),
-          Math.min(Math.max(toCanvasX(0) + 5, 6), width - 34),
-          py - 3
-        );
+        ctx.fillText(parseFloat(y.toFixed(2)).toString(), yAxisLabelX, toCanvasY(y) - 3);
       }
     }
 
     ctx.strokeStyle = isDark ? '#52525b' : '#a1a1aa';
     ctx.lineWidth = 1.5;
+    ctx.beginPath();
     if (xMin <= 0 && xMax >= 0) {
       const px = toCanvasX(0);
-      ctx.beginPath();
       ctx.moveTo(px, 0);
       ctx.lineTo(px, height);
-      ctx.stroke();
     }
     if (yMin <= 0 && yMax >= 0) {
       const py = toCanvasY(0);
-      ctx.beginPath();
       ctx.moveTo(0, py);
       ctx.lineTo(width, py);
-      ctx.stroke();
     }
+    ctx.stroke();
 
     let parseErr: string | null = null;
+    // Reusable evaluation scope objects avoid thousands of GC allocations per frame
+    const scope1D = { x: 0, X: 0 };
+    const scope2D = { x: 0, X: 0, y: 0, Y: 0 };
 
-    activeExpressions.forEach((rawPart, idx) => {
-      const color = CURVE_COLORS[idx % CURVE_COLORS.length];
-      ctx.strokeStyle = color;
+    for (let idx = 0; idx < compiledCurves.length; idx++) {
+      const curve = compiledCurves[idx];
+      if (!curve.compiled) {
+        parseErr = curve.parseError;
+        continue;
+      }
+
+      ctx.strokeStyle = curve.color;
       ctx.lineWidth = 2.25;
 
       try {
-        const explicitPrefix = /^(?:y|f\s*\*?\s*\(\s*x\s*\))\s*=\s*/i;
-        const cleaned = rawPart.replace(explicitPrefix, '');
-        const isImplicit = rawPart.includes('=') && !explicitPrefix.test(rawPart);
+        if (curve.isImplicit) {
+          // Adaptive marching-squares grid keeps pan/pinch at 60fps on low-end phones
+          const cols = isInteracting ? 68 : 112;
+          const rows = isInteracting ? 46 : 76;
+          const dx = xSpan / cols;
+          const dy = ySpan / rows;
+          const stride = cols + 1;
+          const grid = new Float64Array((rows + 1) * stride);
 
-        if (isImplicit) {
-          const [lhs, rhs] = rawPart.split('=');
-          const compiled = math.compile(`(${lhs}) - (${rhs})`);
-          const cols = 120;
-          const rows = 80;
-          const dx = (xMax - xMin) / cols;
-          const dy = (yMax - yMin) / rows;
-          const grid: number[][] = [];
           for (let r = 0; r <= rows; r++) {
-            const row: number[] = [];
             const y = yMin + r * dy;
+            scope2D.y = y;
+            scope2D.Y = y;
+            const rowOffset = r * stride;
             for (let c = 0; c <= cols; c++) {
               const x = xMin + c * dx;
-              const val = Number(compiled.evaluate({ x, X: x, y, Y: y }));
-              row.push(Number.isFinite(val) ? val : NaN);
+              scope2D.x = x;
+              scope2D.X = x;
+              const val = Number(curve.compiled.evaluate(scope2D));
+              grid[rowOffset + c] = Number.isFinite(val) ? val : NaN;
             }
-            grid.push(row);
           }
 
           ctx.beginPath();
           for (let r = 0; r < rows; r++) {
+            const rowOffset = r * stride;
+            const nextRowOffset = rowOffset + stride;
+            const y0 = yMin + r * dy;
             for (let c = 0; c < cols; c++) {
-              const v00 = grid[r][c];
-              const v10 = grid[r][c + 1];
-              const v01 = grid[r + 1][c];
-              const v11 = grid[r + 1][c + 1];
-              if ([v00, v10, v01, v11].some((v) => Number.isNaN(v))) continue;
+              const v00 = grid[rowOffset + c];
+              const v10 = grid[rowOffset + c + 1];
+              const v01 = grid[nextRowOffset + c];
+              const v11 = grid[nextRowOffset + c + 1];
+              if (
+                Number.isNaN(v00) ||
+                Number.isNaN(v10) ||
+                Number.isNaN(v01) ||
+                Number.isNaN(v11)
+              ) {
+                continue;
+              }
 
-              const pts: Array<[number, number]> = [];
+              let pCount = 0;
+              let p0x = 0;
+              let p0y = 0;
+              let p1x = 0;
+              let p1y = 0;
               const x0 = xMin + c * dx;
-              const y0 = yMin + r * dy;
-              if ((v00 > 0) !== (v10 > 0)) pts.push([x0 + (dx * v00) / (v00 - v10), y0]);
-              if ((v10 > 0) !== (v11 > 0)) pts.push([x0 + dx, y0 + (dy * v10) / (v10 - v11)]);
-              if ((v01 > 0) !== (v11 > 0)) pts.push([x0 + (dx * v01) / (v01 - v11), y0 + dy]);
-              if ((v00 > 0) !== (v01 > 0)) pts.push([x0, y0 + (dy * v00) / (v00 - v01)]);
-              if (pts.length >= 2) {
-                ctx.moveTo(toCanvasX(pts[0][0]), toCanvasY(pts[0][1]));
-                ctx.lineTo(toCanvasX(pts[1][0]), toCanvasY(pts[1][1]));
+
+              const pushPt = (px: number, py: number) => {
+                if (pCount === 0) {
+                  p0x = px;
+                  p0y = py;
+                } else if (pCount === 1) {
+                  p1x = px;
+                  p1y = py;
+                }
+                pCount++;
+              };
+
+              if ((v00 > 0) !== (v10 > 0)) pushPt(x0 + (dx * v00) / (v00 - v10), y0);
+              if ((v10 > 0) !== (v11 > 0)) pushPt(x0 + dx, y0 + (dy * v10) / (v10 - v11));
+              if ((v01 > 0) !== (v11 > 0)) pushPt(x0 + (dx * v01) / (v01 - v11), y0 + dy);
+              if ((v00 > 0) !== (v01 > 0)) pushPt(x0, y0 + (dy * v00) / (v00 - v01));
+
+              if (pCount >= 2) {
+                ctx.moveTo(toCanvasX(p0x), toCanvasY(p0y));
+                ctx.lineTo(toCanvasX(p1x), toCanvasY(p1y));
               }
             }
           }
           ctx.stroke();
         } else {
-          const compiled = math.compile(cleaned);
-          const samples = width * 2;
+          // Adaptive sample density: ~1 sample/px while dragging, 1.5x when settled
+          const samples = Math.min(
+            1400,
+            Math.max(240, Math.round(width * (isInteracting ? 1 : 1.5)))
+          );
           ctx.beginPath();
           let penDown = false;
           let prevY = 0;
@@ -225,10 +381,12 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
           let lastEvalErr: string | null = null;
 
           for (let i = 0; i <= samples; i++) {
-            const x = xMin + (i / samples) * (xMax - xMin);
+            const x = xMin + (i / samples) * xSpan;
+            scope1D.x = x;
+            scope1D.X = x;
             let y: number;
             try {
-              y = Number(compiled.evaluate({ x, X: x }));
+              y = Number(curve.compiled.evaluate(scope1D));
             } catch (e) {
               if (!lastEvalErr && e instanceof Error) lastEvalErr = e.message;
               penDown = false;
@@ -251,18 +409,18 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
           }
           ctx.stroke();
           if (plottedPoints === 0 && lastEvalErr) {
-            parseErr = `No se pudo evaluar "${rawPart}": ${lastEvalErr}`;
+            parseErr = `No se pudo evaluar "${curve.rawPart}": ${lastEvalErr}`;
           }
         }
       } catch {
-        parseErr = `No se pudo graficar: "${rawPart}"`;
+        parseErr = `No se pudo graficar: "${curve.rawPart}"`;
       }
-    });
+    }
 
     setError(parseErr);
-  }, [asciiInput, range, theme, canvasTick]);
+  }, [compiledCurves, range, theme, canvasTick, isInteracting]);
 
-  const zoom = (factor: number) => {
+  const zoom = useCallback((factor: number) => {
     setRange((r) => {
       const cx = (r.xMin + r.xMax) / 2;
       const cy = (r.yMin + r.yMax) / 2;
@@ -270,7 +428,7 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
       const hy = ((r.yMax - r.yMin) / 2) * factor;
       return { xMin: cx - hx, xMax: cx + hx, yMin: cy - hy, yMax: cy + hy };
     });
-  };
+  }, []);
 
   return (
     <Card className="mx-auto max-w-5xl">
@@ -314,24 +472,18 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
             )}
           </ActionMenu>
 
-          {activeExpressions.map((ex, i) => {
-            const color = CURVE_COLORS[i % CURVE_COLORS.length];
-            const tex = ex.includes('=')
-              ? exprToLatex(ex)
-              : `f_${i + 1}(x) = ${exprToLatex(ex)}`;
-            return (
-              <div
-                key={`${ex}-${i}`}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-muted/40 px-2.5 text-xs"
-              >
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: color }}
-                />
-                <KatexMath tex={tex} />
-              </div>
-            );
-          })}
+          {legendItems.map((item) => (
+            <div
+              key={item.key}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-muted/40 px-2.5 text-xs"
+            >
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: item.color }}
+              />
+              <KatexMath tex={item.tex} />
+            </div>
+          ))}
         </div>
 
         {error && <p className="text-xs font-medium text-red-500">{error}</p>}
@@ -382,6 +534,7 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
               zoom(e.deltaY > 0 ? 1.12 : 0.89);
             }}
             onTouchStart={(e) => {
+              setIsInteracting(true);
               if (e.touches.length === 2) {
                 const [a, b] = [e.touches[0], e.touches[1]];
                 pinchRef.current = {
@@ -410,7 +563,12 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
                   const cy = (orig.yMin + orig.yMax) / 2;
                   const hx = ((orig.xMax - orig.xMin) / 2) * factor;
                   const hy = ((orig.yMax - orig.yMin) / 2) * factor;
-                  setRange({ xMin: cx - hx, xMax: cx + hx, yMin: cy - hy, yMax: cy + hy });
+                  scheduleRangeUpdate({
+                    xMin: cx - hx,
+                    xMax: cx + hx,
+                    yMin: cy - hy,
+                    yMax: cy + hy,
+                  });
                 }
                 return;
               }
@@ -421,7 +579,7 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
               const { startX, startY, orig } = dragRef.current;
               const dx = ((t.clientX - startX) / rect.width) * (orig.xMax - orig.xMin);
               const dy = ((t.clientY - startY) / rect.height) * (orig.yMax - orig.yMin);
-              setRange({
+              scheduleRangeUpdate({
                 xMin: orig.xMin - dx,
                 xMax: orig.xMax - dx,
                 yMin: orig.yMin + dy,
@@ -431,8 +589,10 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
             onTouchEnd={() => {
               dragRef.current = null;
               pinchRef.current = null;
+              setIsInteracting(false);
             }}
             onMouseDown={(e) => {
+              setIsInteracting(true);
               dragRef.current = {
                 startX: e.clientX,
                 startY: e.clientY,
@@ -441,9 +601,11 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
             }}
             onMouseUp={() => {
               dragRef.current = null;
+              setIsInteracting(false);
             }}
             onMouseLeave={() => {
               dragRef.current = null;
+              setIsInteracting(false);
               setCursorCoords(null);
             }}
             onMouseMove={(e) => {
@@ -452,7 +614,7 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
               const rect = canvas.getBoundingClientRect();
               const nx = (e.clientX - rect.left) / rect.width;
               const ny = 1 - (e.clientY - rect.top) / rect.height;
-              setCursorCoords({
+              scheduleCursorUpdate({
                 x: range.xMin + nx * (range.xMax - range.xMin),
                 y: range.yMin + ny * (range.yMax - range.yMin),
               });
@@ -461,7 +623,7 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
                 const { startX, startY, orig } = dragRef.current;
                 const dx = ((e.clientX - startX) / rect.width) * (orig.xMax - orig.xMin);
                 const dy = ((e.clientY - startY) / rect.height) * (orig.yMax - orig.yMin);
-                setRange({
+                scheduleRangeUpdate({
                   xMin: orig.xMin - dx,
                   xMax: orig.xMax - dx,
                   yMin: orig.yMin + dy,
@@ -472,10 +634,8 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
           />
 
           {cursorCoords && (
-            <div className="pointer-events-none absolute right-3 bottom-3 rounded-[9px] border border-border bg-[var(--bg-menu)] px-2.5 py-1 text-xs text-foreground shadow-[var(--apple-shadow-card)]">
-              <KatexMath
-                tex={`(${cursorCoords.x.toFixed(2)},\\; ${cursorCoords.y.toFixed(2)})`}
-              />
+            <div className="pointer-events-none absolute right-3 bottom-3 rounded-[9px] border border-border bg-[var(--bg-menu)] px-2.5 py-1 font-mono text-xs tabular-nums text-foreground shadow-[var(--apple-shadow-card)]">
+              ({cursorCoords.x.toFixed(2)}, {cursorCoords.y.toFixed(2)})
             </div>
           )}
         </div>

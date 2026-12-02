@@ -1,3 +1,4 @@
+import { startTransition } from 'react';
 import {
   BookOpen,
   Languages,
@@ -11,6 +12,11 @@ import {
   Search,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
+import {
+  preloadCommandPalette,
+  preloadSection,
+  preloadSettings,
+} from '@/lib/preload';
 import type { AppSection } from '@/types';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -72,6 +78,8 @@ const GROUP_LABELS: Record<NavItemDef['group'], string> = {
   stem: 'Laboratorio STEM',
 };
 
+const GROUPS: NavItemDef['group'][] = ['language', 'stem'];
+
 export function SidebarRail() {
   const activeSection = useAppStore((s) => s.activeSection);
   const setActiveSection = useAppStore((s) => s.setActiveSection);
@@ -82,21 +90,20 @@ export function SidebarRail() {
   const toggleTheme = useAppStore((s) => s.toggleTheme);
   const historyCount = useAppStore((s) => s.history.length);
 
-  const groups: NavItemDef['group'][] = ['language', 'stem'];
-
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-border bg-[var(--rail-bg)] md:flex md:w-[92px] xl:w-64 transition-[width] duration-200">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-border bg-[var(--rail-bg)] md:flex md:w-[92px] xl:w-64">
       {/* Brand */}
       <div className="flex h-14 items-center justify-center px-2.5 lg:h-16 xl:justify-start xl:px-5">
         <button
           type="button"
-          onClick={() => setActiveSection('dictionary')}
+          onClick={() => startTransition(() => setActiveSection('dictionary'))}
           className="flex items-center gap-2.5 text-left transition-opacity hover:opacity-85 cursor-pointer"
           title="SolverX"
         >
           <img
             src={`${import.meta.env.BASE_URL}logo.png`}
             alt="SolverX"
+            decoding="async"
             className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-border"
           />
           <div className="hidden xl:block">
@@ -114,6 +121,8 @@ export function SidebarRail() {
       <div className="px-2.5 pb-3 xl:px-4 xl:pb-4">
         <button
           type="button"
+          onPointerEnter={preloadCommandPalette}
+          onFocus={preloadCommandPalette}
           onClick={() => setCommandOpen(true)}
           title="Paleta de comandos (Ctrl+K)"
           className="flex h-9 w-full items-center justify-center rounded-[10px] border border-border bg-card text-xs text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground xl:h-10 xl:justify-between xl:px-3 cursor-pointer"
@@ -130,7 +139,7 @@ export function SidebarRail() {
 
       {/* Grouped Navigation (5 core workspaces; Ajustes lives as a standalone screen) */}
       <nav aria-label="Navegación principal" className="no-scrollbar flex-1 space-y-2.5 overflow-y-auto px-2 pb-3 xl:space-y-4 xl:px-3 xl:pb-4">
-        {groups.map((groupKey) => {
+        {GROUPS.map((groupKey) => {
           const items = NAV_ITEMS.filter((i) => i.group === groupKey);
           return (
             <div key={groupKey} className="space-y-1">
@@ -144,7 +153,9 @@ export function SidebarRail() {
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setActiveSection(item.id)}
+                    onPointerEnter={() => preloadSection(item.id)}
+                    onFocus={() => preloadSection(item.id)}
+                    onClick={() => startTransition(() => setActiveSection(item.id))}
                     title={item.label}
                     className={cn(
                       'group relative flex w-full flex-col items-center justify-center gap-1 rounded-[10px] px-1.5 py-1.5 text-[10px] leading-tight font-medium transition-colors xl:flex-row xl:justify-between xl:px-3 xl:py-2 xl:text-[13px] cursor-pointer',
@@ -209,7 +220,9 @@ export function SidebarRail() {
           <Button
             variant="outline"
             size="icon"
-            onClick={() => setSettingsOpen(true)}
+            onPointerEnter={preloadSettings}
+            onFocus={preloadSettings}
+            onClick={() => startTransition(() => setSettingsOpen(true))}
             className="w-full xl:w-9"
             aria-label="Abrir Ajustes (Ctrl+,)"
             title="Ajustes (Ctrl+,)"
@@ -241,10 +254,15 @@ export function Navbar() {
       <div className="flex min-w-0 items-center gap-2">
         <button
           type="button"
-          onClick={() => setActiveSection('dictionary')}
+          onClick={() => startTransition(() => setActiveSection('dictionary'))}
           className="flex shrink-0 items-center gap-1.5 md:hidden cursor-pointer"
         >
-          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="SolverX" className="h-6 w-6 shrink-0 rounded-md" />
+          <img
+            src={`${import.meta.env.BASE_URL}logo.png`}
+            alt="SolverX"
+            decoding="async"
+            className="h-6 w-6 shrink-0 rounded-md"
+          />
           <span className="text-[15px] font-bold tracking-tight text-foreground">
             Solver<span className="text-primary">X</span>
           </span>
@@ -284,6 +302,7 @@ export function Navbar() {
         <Button
           variant="ghost"
           size="icon"
+          onPointerDown={preloadCommandPalette}
           onClick={() => setCommandOpen(true)}
           aria-label="Abrir paleta de comandos (Ctrl+K)"
           title="Paleta de comandos (Ctrl+K)"
@@ -295,7 +314,8 @@ export function Navbar() {
         <Button
           variant="ghost"
           size="icon"
-          onClick={() => setSettingsOpen(true)}
+          onPointerDown={preloadSettings}
+          onClick={() => startTransition(() => setSettingsOpen(true))}
           aria-label="Abrir Ajustes"
           title="Ajustes"
           className="h-8 w-8 md:hidden"

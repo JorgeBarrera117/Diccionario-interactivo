@@ -124,13 +124,34 @@ export default defineConfig({
     },
   },
   build: {
+    target: 'es2020',
+    cssCodeSplit: true,
     rollupOptions: {
       output: {
-        manualChunks: {
-          mathjs: ['mathjs'],
-          katex: ['katex'],
-          mathlive: ['mathlive'],
-          react: ['react', 'react-dom', 'zustand'],
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (id.includes('mathlive')) return 'mathlive';
+          if (id.includes('mathjs')) return 'mathjs';
+          if (id.includes('katex')) return 'katex';
+          if (id.includes('cmdk')) return 'cmdk';
+          if (
+            id.includes('/react/') ||
+            id.includes('/react-dom/') ||
+            id.includes('/scheduler/') ||
+            id.includes('/zustand/')
+          ) {
+            return 'react-vendor';
+          }
+          if (
+            id.includes('lucide-react') ||
+            id.includes('sonner') ||
+            id.includes('tailwind-merge') ||
+            id.includes('clsx') ||
+            id.includes('class-variance-authority')
+          ) {
+            return 'ui-vendor';
+          }
+          return undefined;
         },
       },
     },

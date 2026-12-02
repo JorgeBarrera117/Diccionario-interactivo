@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { memo, useCallback, useDeferredValue, useMemo, useState } from 'react';
 import {
   Search,
   X,
@@ -37,16 +37,92 @@ const ALL_CATEGORIES: ElementCategory[] = [
   'actinide',
 ];
 
+const GroupedElementTile = memo(function GroupedElementTile({
+  el,
+  isSelected,
+  onSelect,
+}: {
+  el: ChemicalElement;
+  isSelected: boolean;
+  onSelect: (el: ChemicalElement) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(el)}
+      className={cn(
+        'flex flex-col items-start justify-between rounded-xl border p-2 text-left transition-transform active:scale-95 cursor-pointer',
+        CATEGORY_STYLES[el.category],
+        isSelected && 'ring-2 ring-primary'
+      )}
+    >
+      <div className="flex w-full items-baseline justify-between font-mono text-[10px] opacity-75">
+        <span>{el.z}</span>
+        <span>{el.mass}</span>
+      </div>
+      <div className="text-lg font-bold leading-tight">{el.symbol}</div>
+      <div className="w-full truncate text-[10px] font-medium opacity-90">
+        {el.name}
+      </div>
+    </button>
+  );
+});
+
+const TableElementCell = memo(function TableElementCell({
+  el,
+  isSelected,
+  dimmed,
+  onSelect,
+}: {
+  el: ChemicalElement;
+  isSelected: boolean;
+  dimmed: boolean;
+  onSelect: (el: ChemicalElement) => void;
+}) {
+  return (
+    <button
+      type="button"
+      style={{ gridRow: el.row, gridColumn: el.col }}
+      onClick={() => onSelect(el)}
+      title={`${el.z} · ${el.name} (${el.mass} g/mol)`}
+      className={cn(
+        'flex aspect-square flex-col items-center justify-center rounded-md border p-0.5 text-center transition-transform hover:z-10 hover:scale-105 cursor-pointer',
+        CATEGORY_STYLES[el.category],
+        isSelected && 'scale-105 ring-2 ring-primary z-10 shadow-sm',
+        dimmed && 'opacity-20'
+      )}
+    >
+      <span className="font-mono text-[9px] leading-none opacity-80">
+        {el.z}
+      </span>
+      <span className="text-xs font-bold leading-tight">{el.symbol}</span>
+    </button>
+  );
+});
+
 export function PeriodicTable({ onInsertElement }: PeriodicTableProps) {
   const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
   const [activeCategory, setActiveCategory] = useState<ElementCategory | 'all'>('all');
   const [viewMode, setViewMode] = useState<'grouped' | 'table'>(() =>
     typeof window !== 'undefined' && window.innerWidth < 768 ? 'grouped' : 'table'
   );
   const [modalElement, setModalElement] = useState<ChemicalElement | null>(null);
 
+  const handleSelectElement = useCallback((el: ChemicalElement) => {
+    setModalElement(el);
+  }, []);
+
+  const handleCloseModal = useCallback(() => {
+    setModalElement(null);
+  }, []);
+
+  const handleSelectZ = useCallback((z: number) => {
+    setModalElement(ELEMENTS_118[z - 1] ?? null);
+  }, []);
+
   const filteredElements = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     return ELEMENTS_118.filter((el) => {
       const catOk = activeCategory === 'all' || el.category === activeCategory;
       if (!catOk) return false;
@@ -58,7 +134,7 @@ export function PeriodicTable({ onInsertElement }: PeriodicTableProps) {
         String(el.z) === q
       );
     });
-  }, [query, activeCategory]);
+  }, [deferredQuery, activeCategory]);
 
   const matchedZ = useMemo(
     () => new Set(filteredElements.map((e) => e.z)),
@@ -77,7 +153,7 @@ export function PeriodicTable({ onInsertElement }: PeriodicTableProps) {
       .filter((g) => g.elements.length > 0);
   }, [filteredElements, activeCategory]);
 
-  const isFiltering = query.trim().length > 0 || activeCategory !== 'all';
+  const isFiltering = deferredQuery.trim().length > 0 || activeCategory !== 'all';
 
   return (
     <div className="space-y-3">
@@ -128,7 +204,7 @@ export function PeriodicTable({ onInsertElement }: PeriodicTableProps) {
                   }
                 >
                   {(close) => (
-                    <div className="max-h-64 space-y-0.5 overflow-y-auto">
+                    <div className="max-h-64 space-y-0.5 overflow-y-auto overscroll-contain">
                       <ActionMenuItem
                         label="Todos (118)"
                         active={activeCategory === 'all'}
@@ -207,7 +283,7 @@ export function PeriodicTable({ onInsertElement }: PeriodicTableProps) {
                   setActiveCategory((prev) => (prev === cat ? 'all' : cat))
                 }
                 className={cn(
-                  'rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-all cursor-pointer',
+                  'rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
                   activeCategory === cat
                     ? cn(CATEGORY_STYLES[cat], 'ring-1 ring-current')
                     : 'border-border bg-card text-muted-foreground hover:text-foreground'
@@ -223,7 +299,7 @@ export function PeriodicTable({ onInsertElement }: PeriodicTableProps) {
         </CardContent>
       </Card>
 
-      {/* Classification View */}
+      {/* Classification View (off-screen cards skip layout/paint via content-visibility: auto) */}
       {viewMode === 'grouped' && (
         <div className="space-y-3">
           {groupedByCategory.length === 0 ? (
@@ -234,7 +310,7 @@ export function PeriodicTable({ onInsertElement }: PeriodicTableProps) {
             </Card>
           ) : (
             groupedByCategory.map((group) => (
-              <Card key={group.category}>
+              <Card key={group.category} className="cv-auto">
                 <CardContent className="space-y-2.5 p-3 sm:p-4">
                   <span
                     className={cn(
@@ -245,32 +321,14 @@ export function PeriodicTable({ onInsertElement }: PeriodicTableProps) {
                     {group.label} ({group.elements.length})
                   </span>
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
-                    {group.elements.map((el) => {
-                      const isSelected = modalElement?.z === el.z;
-                      return (
-                        <button
-                          key={el.z}
-                          type="button"
-                          onClick={() => setModalElement(el)}
-                          className={cn(
-                            'flex flex-col items-start justify-between rounded-xl border p-2 text-left transition-all hover:brightness-95 active:scale-95 cursor-pointer',
-                            CATEGORY_STYLES[el.category],
-                            isSelected && 'ring-2 ring-primary'
-                          )}
-                        >
-                          <div className="flex w-full items-baseline justify-between font-mono text-[10px] opacity-75">
-                            <span>{el.z}</span>
-                            <span>{el.mass}</span>
-                          </div>
-                          <div className="text-lg font-bold leading-tight">
-                            {el.symbol}
-                          </div>
-                          <div className="w-full truncate text-[10px] font-medium opacity-90">
-                            {el.name}
-                          </div>
-                        </button>
-                      );
-                    })}
+                    {group.elements.map((el) => (
+                      <GroupedElementTile
+                        key={el.z}
+                        el={el}
+                        isSelected={modalElement?.z === el.z}
+                        onSelect={handleSelectElement}
+                      />
+                    ))}
                   </div>
                 </CardContent>
               </Card>
@@ -316,45 +374,29 @@ export function PeriodicTable({ onInsertElement }: PeriodicTableProps) {
                 Actínidos
               </div>
 
-              {ELEMENTS_118.map((el) => {
-                const isSelected = modalElement?.z === el.z;
-                const isMatch = matchedZ.has(el.z);
-
-                return (
-                  <button
-                    key={el.z}
-                    type="button"
-                    style={{ gridRow: el.row, gridColumn: el.col }}
-                    onClick={() => setModalElement(el)}
-                    title={`${el.z} · ${el.name} (${el.mass} g/mol)`}
-                    className={cn(
-                      'flex aspect-square flex-col items-center justify-center rounded-md border p-0.5 text-center transition-all hover:z-10 hover:scale-105 cursor-pointer',
-                      CATEGORY_STYLES[el.category],
-                      isSelected && 'scale-105 ring-2 ring-primary z-10 shadow-sm',
-                      isFiltering && !isMatch && 'opacity-20'
-                    )}
-                  >
-                    <span className="font-mono text-[9px] leading-none opacity-80">
-                      {el.z}
-                    </span>
-                    <span className="text-xs font-bold leading-tight">
-                      {el.symbol}
-                    </span>
-                  </button>
-                );
-              })}
+              {ELEMENTS_118.map((el) => (
+                <TableElementCell
+                  key={el.z}
+                  el={el}
+                  isSelected={modalElement?.z === el.z}
+                  dimmed={isFiltering && !matchedZ.has(el.z)}
+                  onSelect={handleSelectElement}
+                />
+              ))}
             </div>
           </CardContent>
         </Card>
       )}
 
       {/* Comprehensive Chemistry Student Detail Modal */}
-      <ElementDetailModal
-        element={modalElement}
-        onClose={() => setModalElement(null)}
-        onSelectZ={(z) => setModalElement(ELEMENTS_118[z - 1] ?? null)}
-        onInsertElement={onInsertElement}
-      />
+      {modalElement && (
+        <ElementDetailModal
+          element={modalElement}
+          onClose={handleCloseModal}
+          onSelectZ={handleSelectZ}
+          onInsertElement={onInsertElement}
+        />
+      )}
     </div>
   );
 }

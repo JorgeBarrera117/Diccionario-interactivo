@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { lazy, startTransition, Suspense, useState, useMemo } from 'react';
 import {
   FlaskConical,
   ArrowLeftRight,
@@ -10,17 +10,35 @@ import {
   Lightbulb,
   ChevronDown,
   PieChart,
+  Loader2,
 } from 'lucide-react';
 import {
   PERIODIC_TABLE,
   parseChemicalFormula,
   resolveFormulaInput,
 } from './chemistryData';
-import { PeriodicTable } from './PeriodicTable';
-import { PeriodicTablePicker } from './PeriodicTablePicker';
-import { BalancerTab } from './BalancerTab';
-import { SolutionsTab } from './SolutionsTab';
 import { useAppStore } from '@/store/useAppStore';
+
+const PeriodicTable = lazy(() =>
+  import('./PeriodicTable').then((m) => ({ default: m.PeriodicTable }))
+);
+const PeriodicTablePicker = lazy(() =>
+  import('./PeriodicTablePicker').then((m) => ({ default: m.PeriodicTablePicker }))
+);
+const BalancerTab = lazy(() =>
+  import('./BalancerTab').then((m) => ({ default: m.BalancerTab }))
+);
+const SolutionsTab = lazy(() =>
+  import('./SolutionsTab').then((m) => ({ default: m.SolutionsTab }))
+);
+
+function ChemTabFallback() {
+  return (
+    <div className="flex items-center justify-center py-14 text-muted-foreground">
+      <Loader2 className="h-5 w-5 animate-spin text-primary" />
+    </div>
+  );
+}
 import {
   chemToLatex,
   formatResultNumber,
@@ -264,9 +282,9 @@ export function ChemistryView() {
             <button
               key={t.id}
               type="button"
-              onClick={() => setChemTab(t.id)}
+              onClick={() => startTransition(() => setChemTab(t.id))}
               className={cn(
-                'inline-flex shrink-0 items-center gap-1 rounded-[8px] px-2.5 py-1.5 text-xs font-medium transition-all sm:gap-1.5 sm:px-3 cursor-pointer',
+                'inline-flex shrink-0 items-center gap-1 rounded-[8px] px-2.5 py-1.5 text-xs font-medium transition-colors sm:gap-1.5 sm:px-3 cursor-pointer',
                 active
                   ? 'bg-card text-foreground shadow-[var(--apple-shadow-card)] ring-1 ring-border/60'
                   : 'text-muted-foreground hover:text-foreground'
@@ -280,15 +298,21 @@ export function ChemistryView() {
         })}
       </div>
 
-      {chemTab === 'balancer' && <BalancerTab />}
-      {chemTab === 'solutions' && <SolutionsTab />}
-      {chemTab === 'periodic' && (
-        <PeriodicTable
-          onInsertElement={(sym) => {
-            setFormulaLatex((prev) => `${prev}\\mathrm{${sym}}`);
-            setChemTab('tools');
-          }}
-        />
+      {chemTab !== 'tools' && (
+        <Suspense fallback={<ChemTabFallback />}>
+          {chemTab === 'balancer' && <BalancerTab />}
+          {chemTab === 'solutions' && <SolutionsTab />}
+          {chemTab === 'periodic' && (
+            <PeriodicTable
+              onInsertElement={(sym) => {
+                startTransition(() => {
+                  setFormulaLatex((prev) => `${prev}\\mathrm{${sym}}`);
+                  setChemTab('tools');
+                });
+              }}
+            />
+          )}
+        </Suspense>
       )}
 
       {chemTab === 'tools' && (
@@ -589,14 +613,18 @@ export function ChemistryView() {
         </div>
       )}
 
-      <PeriodicTablePicker
-        open={pickerOpen}
-        onClose={() => setPickerOpen(false)}
-        currentLatex={formulaLatex}
-        mode="formula"
-        onAppendLatex={(chunk) => setFormulaLatex((prev) => `${prev}${chunk}`)}
-        onBackspace={() => setFormulaLatex((prev) => popLastToken(prev))}
-      />
+      {pickerOpen && (
+        <Suspense fallback={null}>
+          <PeriodicTablePicker
+            open={pickerOpen}
+            onClose={() => setPickerOpen(false)}
+            currentLatex={formulaLatex}
+            mode="formula"
+            onAppendLatex={(chunk) => setFormulaLatex((prev) => `${prev}${chunk}`)}
+            onBackspace={() => setFormulaLatex((prev) => popLastToken(prev))}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

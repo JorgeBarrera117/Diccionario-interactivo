@@ -118,6 +118,8 @@ html[data-font-scale="large"] {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     letter-spacing: -0.011em;
+    overscroll-behavior-y: none;
+    text-size-adjust: 100%;
   }
 
   body {
@@ -125,11 +127,28 @@ html[data-font-scale="large"] {
     min-height: 100vh;
     background-color: var(--bg-canvas);
     color: var(--fg-primary);
+    overscroll-behavior-y: none;
+  }
+
+  button,
+  a,
+  [role="button"],
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   h1, h2, h3 {
     letter-spacing: -0.022em;
   }
+}
+
+/* Skip layout & paint for off-screen cards in long lists (e.g. Periodic Table, Constants) */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
 }
 
 .katex {

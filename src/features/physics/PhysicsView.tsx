@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { lazy, startTransition, Suspense, useState, useMemo } from 'react';
 import {
   Sparkles,
   Calculator,
@@ -13,6 +13,7 @@ import {
   Lightbulb,
   ChevronDown,
   Info,
+  Loader2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -20,9 +21,22 @@ import {
   parsePhysicsProblem,
   type PhysicsFormula,
 } from './physicsData';
-import { UnitConverterTab } from './UnitConverterTab';
-import { ConstantsTab } from './ConstantsTab';
 import { useAppStore } from '@/store/useAppStore';
+
+const UnitConverterTab = lazy(() =>
+  import('./UnitConverterTab').then((m) => ({ default: m.UnitConverterTab }))
+);
+const ConstantsTab = lazy(() =>
+  import('./ConstantsTab').then((m) => ({ default: m.ConstantsTab }))
+);
+
+function PhysicsTabFallback() {
+  return (
+    <div className="flex items-center justify-center py-14 text-muted-foreground">
+      <Loader2 className="h-5 w-5 animate-spin text-primary" />
+    </div>
+  );
+}
 import {
   formatResultNumber,
   parseNumericOrMath,
@@ -246,9 +260,9 @@ export function PhysicsView() {
             <button
               key={t.id}
               type="button"
-              onClick={() => setSubTab(t.id)}
+              onClick={() => startTransition(() => setSubTab(t.id))}
               className={cn(
-                'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] px-2 py-1.5 text-xs font-medium transition-all sm:px-3 cursor-pointer',
+                'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] px-2 py-1.5 text-xs font-medium transition-colors sm:px-3 cursor-pointer',
                 active
                   ? 'bg-card text-foreground shadow-[var(--apple-shadow-card)] ring-1 ring-border/60'
                   : 'text-muted-foreground hover:text-foreground'
@@ -262,8 +276,12 @@ export function PhysicsView() {
         })}
       </div>
 
-      {subTab === 'units' && <UnitConverterTab />}
-      {subTab === 'constants' && <ConstantsTab />}
+      {subTab !== 'formulas' && (
+        <Suspense fallback={<PhysicsTabFallback />}>
+          {subTab === 'units' && <UnitConverterTab />}
+          {subTab === 'constants' && <ConstantsTab />}
+        </Suspense>
+      )}
 
       {subTab === 'formulas' && (
         <div className="mx-auto max-w-3xl space-y-3">

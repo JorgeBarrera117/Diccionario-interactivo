@@ -319,7 +319,7 @@ export function ContentModal({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5">{children}</div>
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">{children}</div>
       </div>
     </div>,
     document.body

@@ -6,6 +6,11 @@ import { useAppStore } from '@/store/useAppStore';
 
 export function SidebarDrawer() {
   const open = useAppStore((s) => s.sidebarOpen);
+  if (!open) return null;
+  return <SidebarDrawerContent />;
+}
+
+function SidebarDrawerContent() {
   const setOpen = useAppStore((s) => s.setSidebarOpen);
   const history = useAppStore((s) => s.history);
   const clearHistory = useAppStore((s) => s.clearHistory);
@@ -13,7 +18,6 @@ export function SidebarDrawer() {
   const openWordInDictionary = useAppStore((s) => s.openWordInDictionary);
 
   useEffect(() => {
-    if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
     };
@@ -24,9 +28,7 @@ export function SidebarDrawer() {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, setOpen]);
-
-  if (!open) return null;
+  }, [setOpen]);
 
   return createPortal(
     <div className="fixed inset-0 z-[60] flex">
@@ -46,6 +48,7 @@ export function SidebarDrawer() {
             <img
               src={`${import.meta.env.BASE_URL}logo.png`}
               alt="SolverX"
+              decoding="async"
               className="h-6 w-6 rounded-md"
             />
             <span className="text-sm font-semibold tracking-tight text-foreground">
@@ -62,7 +65,7 @@ export function SidebarDrawer() {
           </button>
         </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto p-4">
+        <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               <Clock className="h-3.5 w-3.5 text-primary" />

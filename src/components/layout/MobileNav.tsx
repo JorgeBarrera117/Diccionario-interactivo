@@ -1,4 +1,6 @@
+import { startTransition } from 'react';
 import { useAppStore } from '@/store/useAppStore';
+import { preloadSection } from '@/lib/preload';
 import { NAV_ITEMS } from './Navbar';
 import { cn } from '@/lib/utils';
 
@@ -19,7 +21,8 @@ export function MobileNav() {
             <button
               key={item.id}
               type="button"
-              onClick={() => setActiveSection(item.id)}
+              onPointerDown={() => preloadSection(item.id)}
+              onClick={() => startTransition(() => setActiveSection(item.id))}
               className={cn(
                 'flex flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[10px] font-medium transition-colors cursor-pointer',
                 active

@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import 'mathlive';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import type { MathfieldElement } from 'mathlive';
 import {
   ChevronLeft,
@@ -12,6 +11,15 @@ import {
 } from 'lucide-react';
 import { KatexMath } from '@/components/ui/katex-math';
 import { cn } from '@/lib/utils';
+
+// Lazy singleton loader so MathLive (~822 KB) never blocks initial view paint
+let mathlivePromise: Promise<unknown> | null = null;
+function loadMathLive(): Promise<unknown> {
+  if (!mathlivePromise) {
+    mathlivePromise = import('mathlive');
+  }
+  return mathlivePromise;
+}
 
 export type PhotomathPreset =
   | 'calc'
@@ -143,43 +151,59 @@ export function MathFormulaInput({
   const mfRef = useRef<MathfieldElement | null>(null);
   const onChangeRef = useRef(onChange);
   const onSubmitRef = useRef(onSubmit);
+  const valueRef = useRef(value);
+  const [mfReady, setMfReady] = useState(false);
   const [keypadOpen, setKeypadOpen] = useState(defaultKeypadOpen);
   const [padTab, setPadTab] = useState<'main' | 'funcs' | 'num'>('main');
 
   onChangeRef.current = onChange;
   onSubmitRef.current = onSubmit;
+  valueRef.current = value;
 
   useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
+    let cancelled = false;
+    let mountedMf: MathfieldElement | null = null;
+    let handleInput: (() => void) | null = null;
+    let handleKeyDown: ((e: KeyboardEvent) => void) | null = null;
 
-    const mf = document.createElement('math-field') as MathfieldElement;
-    mf.mathVirtualKeyboardPolicy = 'manual';
-    mf.value = value;
-    if (placeholder) {
-      mf.setAttribute('placeholder', `\\text{${placeholder}}`);
-    }
+    void loadMathLive().then(() => {
+      if (cancelled) return;
+      const host = hostRef.current;
+      if (!host) return;
 
-    const handleInput = () => {
-      onChangeRef.current(mf.value);
-    };
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        onSubmitRef.current?.();
+      const mf = document.createElement('math-field') as MathfieldElement;
+      mf.mathVirtualKeyboardPolicy = 'manual';
+      mf.value = valueRef.current;
+      if (placeholder) {
+        mf.setAttribute('placeholder', `\\text{${placeholder}}`);
       }
-    };
 
-    mf.addEventListener('input', handleInput);
-    mf.addEventListener('keydown', handleKeyDown);
-    host.innerHTML = '';
-    host.appendChild(mf);
-    mfRef.current = mf;
+      handleInput = () => {
+        onChangeRef.current(mf.value);
+      };
+
+      handleKeyDown = (e: KeyboardEvent) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          onSubmitRef.current?.();
+        }
+      };
+
+      mf.addEventListener('input', handleInput);
+      mf.addEventListener('keydown', handleKeyDown);
+      host.innerHTML = '';
+      host.appendChild(mf);
+      mountedMf = mf;
+      mfRef.current = mf;
+      setMfReady(true);
+    });
 
     return () => {
-      mf.removeEventListener('input', handleInput);
-      mf.removeEventListener('keydown', handleKeyDown);
+      cancelled = true;
+      if (mountedMf) {
+        if (handleInput) mountedMf.removeEventListener('input', handleInput);
+        if (handleKeyDown) mountedMf.removeEventListener('keydown', handleKeyDown);
+      }
       mfRef.current = null;
     };
     // Mount once per component instance; value sync handled in next effect
@@ -193,29 +217,32 @@ export function MathFormulaInput({
     }
   }, [value]);
 
-  const insertLatex = (snippet: string) => {
+  const insertLatex = useCallback((snippet: string) => {
     const mf = mfRef.current;
     if (!mf) return;
     mf.focus();
     mf.executeCommand(['insert', snippet, { selectionMode: 'placeholder' }]);
     onChangeRef.current(mf.value);
-  };
+  }, []);
 
-  const runCmd = (cmd: string) => {
+  const runCmd = useCallback((cmd: string) => {
     const mf = mfRef.current;
     if (!mf) return;
     mf.focus();
     mf.executeCommand(cmd as never);
     onChangeRef.current(mf.value);
-  };
+  }, []);
 
-  const clearField = () => {
+  const clearField = useCallback(() => {
     const mf = mfRef.current;
-    if (!mf) return;
+    if (!mf) {
+      onChangeRef.current('');
+      return;
+    }
     mf.focus();
     mf.setValue('', { silenceNotifications: true });
     onChangeRef.current('');
-  };
+  }, []);
 
   const isChem = preset === 'chemistry' || preset === 'reaction';
 
@@ -223,7 +250,18 @@ export function MathFormulaInput({
     <div className={cn('space-y-3', className)}>
       {/* 2D Visual MathLive Editor Box */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
-        <div className="relative flex min-h-12 min-w-0 flex-1 items-center rounded-[12px] border border-border bg-card shadow-[var(--apple-shadow-card)] transition-all focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/25 sm:min-h-13">
+        <div className="relative flex min-h-12 min-w-0 flex-1 items-center rounded-[12px] border border-border bg-card shadow-[var(--apple-shadow-card)] transition-colors focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/25 sm:min-h-13">
+          {!mfReady && (
+            <div className="pointer-events-none absolute inset-y-0 left-3 right-16 flex items-center overflow-hidden">
+              {value ? (
+                <KatexMath tex={value} className="truncate text-base text-foreground" />
+              ) : (
+                <span className="truncate text-sm text-muted-foreground">
+                  {placeholder ?? 'Escribe una expresión...'}
+                </span>
+              )}
+            </div>
+          )}
           <div ref={hostRef} className="min-w-0 flex-1 overflow-x-auto px-1" />
 
           <div className="mr-2 flex shrink-0 items-center gap-1">
@@ -426,7 +464,7 @@ export function MathFormulaInput({
   );
 }
 
-function KeyButton({
+const KeyButton = memo(function KeyButton({
   spec,
   onPress,
 }: {
@@ -450,4 +488,4 @@ function KeyButton({
       <KatexMath tex={spec.tex} />
     </button>
   );
-}
+});
