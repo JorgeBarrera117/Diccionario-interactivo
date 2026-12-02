@@ -20,3 +20,5 @@ __pycache__/
 *.tsbuildinfo
 graphify-out/
 scratch/
+src-tauri/target/
+src-tauri/gen/

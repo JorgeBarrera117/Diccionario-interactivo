@@ -36,6 +36,7 @@ import { NAV_ITEMS } from '@/components/layout/Navbar';
 import { LANGUAGES } from '@/services/dictionary';
 import { getAvailableVoices, speakText } from '@/lib/speech';
 import { formatResultNumber } from '@/lib/mathFormat';
+import { isTauriRuntime } from '@/lib/tauriBridge';
 import type {
   AccentColor,
   AngleUnit,
@@ -89,13 +90,21 @@ function detectRuntimePlatform(): {
   if (typeof navigator === 'undefined') {
     return { label: 'Web', isAndroid: false, icon: Globe };
   }
+  const tauri = isTauriRuntime();
   const nativePlatform = Capacitor.isNativePlatform() ? Capacitor.getPlatform() : null;
   if (nativePlatform === 'android' || /Android/i.test(navigator.userAgent)) {
     return {
-      label: nativePlatform === 'android' ? 'Android · App nativa' : 'Android · Navegador',
+      label: tauri
+        ? 'Android · Rust (Tauri v2)'
+        : nativePlatform === 'android'
+          ? 'Android · App nativa'
+          : 'Android · Navegador',
       isAndroid: true,
       icon: Smartphone,
     };
+  }
+  if (tauri) {
+    return { label: 'Windows · Rust (Tauri v2)', isAndroid: false, icon: Laptop };
   }
   if (/Electron/i.test(navigator.userAgent)) {
     return { label: 'Windows · App de escritorio', isAndroid: false, icon: Laptop };
