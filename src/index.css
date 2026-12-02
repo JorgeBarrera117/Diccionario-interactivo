@@ -202,3 +202,14 @@ math-field::part(virtual-keyboard-toggle),
 math-field::part(menu-toggle) {
   display: none;
 }
+
+
+/* Accessibility: Reduce Motion toggle from Settings */
+html[data-reduce-motion='true'] *,
+html[data-reduce-motion='true'] *::before,
+html[data-reduce-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

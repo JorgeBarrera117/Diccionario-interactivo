@@ -1,6 +1,8 @@
 import { useEffect, lazy, Suspense } from 'react';
 import { Toaster } from 'sonner';
 import { Loader2 } from 'lucide-react';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { useAppStore } from '@/store/useAppStore';
 import { Navbar, SidebarRail } from '@/components/layout/Navbar';
 import { MobileNav } from '@/components/layout/MobileNav';
@@ -54,7 +56,8 @@ export function App() {
     root.classList.toggle('dark', theme === 'dark');
     root.setAttribute('data-accent', settings.accent);
     root.setAttribute('data-font-scale', settings.fontScale);
-  }, [theme, settings.accent, settings.fontScale]);
+    root.setAttribute('data-reduce-motion', String(Boolean(settings.reduceMotion)));
+  }, [theme, settings.accent, settings.fontScale, settings.reduceMotion]);
 
   useEffect(() => {
     if (settings.themeMode !== 'system' || !window.matchMedia) return;
@@ -63,6 +66,35 @@ export function App() {
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, [settings.themeMode, updateSettings]);
+
+  // Native Android hardware/gesture Back button support
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let listener: { remove: () => Promise<void> } | null = null;
+    void CapacitorApp.addListener('backButton', () => {
+      const state = useAppStore.getState();
+      if (state.commandOpen) {
+        state.setCommandOpen(false);
+        return;
+      }
+      if (state.sidebarOpen) {
+        state.setSidebarOpen(false);
+        return;
+      }
+      if (state.settingsOpen) {
+        const evt = new CustomEvent('solverx-settings-back', { cancelable: true });
+        const notHandled = window.dispatchEvent(evt);
+        if (notHandled) state.setSettingsOpen(false);
+        return;
+      }
+      void CapacitorApp.minimizeApp();
+    }).then((handle) => {
+      listener = handle;
+    });
+    return () => {
+      void listener?.remove();
+    };
+  }, []);
 
   // Global macOS/PC shortcut: Cmd+, / Ctrl+, toggles standalone Settings; Esc closes it
   useEffect(() => {

@@ -69,6 +69,18 @@ export const PHYSICS_FORMULAS: PhysicsFormula[] = [
         tex: 'a = \\frac{2(s - u \\cdot t)}{t^2}',
         calc: (v) => (2 * (v.s - v.u * v.t)) / v.t ** 2,
       },
+      t: {
+        tex: 't = \\frac{-u + \\sqrt{u^2 + 2 a s}}{a}',
+        calc: (v) => {
+          if (Math.abs(v.a) < 1e-12) return v.s / v.u;
+          const disc = v.u ** 2 + 2 * v.a * v.s;
+          if (disc < 0) return NaN;
+          const r1 = (-v.u + Math.sqrt(disc)) / v.a;
+          const r2 = (-v.u - Math.sqrt(disc)) / v.a;
+          if (r1 >= 0 && r2 >= 0) return Math.min(r1, r2);
+          return r1 >= 0 ? r1 : r2;
+        },
+      },
     },
   },
   {

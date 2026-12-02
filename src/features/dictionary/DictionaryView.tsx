@@ -96,8 +96,10 @@ export function DictionaryView() {
   const experienceLevel = useAppStore((s) => s.settings.experienceLevel);
   const favorites = useAppStore((s) => s.favorites);
   const favoriteLangs = useAppStore((s) => s.favoriteLangs);
+  const favoriteEntries = useAppStore((s) => s.favoriteEntries);
   const history = useAppStore((s) => s.history);
   const toggleFavorite = useAppStore((s) => s.toggleFavorite);
+  const cacheFavoriteEntry = useAppStore((s) => s.cacheFavoriteEntry);
   const removeFavorite = useAppStore((s) => s.removeFavorite);
   const addHistory = useAppStore((s) => s.addHistory);
   const requestedSearch = useAppStore((s) => s.requestedSearch);
@@ -122,6 +124,7 @@ export function DictionaryView() {
   // Dictionary Favorites & Study Flashcards dedicated workspace state
   const [favOpen, setFavOpen] = useState(false);
   const [favFilter, setFavFilter] = useState('');
+  const [favLangFilter, setFavLangFilter] = useState<LanguageCode | 'all'>('all');
   const [favSort, setFavSort] = useState<'recent' | 'alpha'>('recent');
   const [studyMode, setStudyMode] = useState(false);
   const [studyDeck, setStudyDeck] = useState<string[]>([]);
@@ -145,16 +148,25 @@ export function DictionaryView() {
     async (rawWord: string, langOverride?: LanguageCode) => {
       const clean = rawWord.trim();
       if (!clean) return;
-      const targetLang =
-        langOverride ?? favoriteLangs[clean.toLowerCase()] ?? language;
+      const lower = clean.toLowerCase();
+      const targetLang = langOverride ?? favoriteLangs[lower] ?? language;
+      const cached = favoriteEntries[lower] ?? null;
+
       setStudyMode(false);
       setSelectedFavWord(clean);
       setFavEntryLang(targetLang);
       setFavError(null);
-      setFavLoading(true);
-      setFavEntry(null);
       setFavImageUrl(null);
       setFavImageFailed(false);
+
+      // Show locally cached favorite immediately (100% offline-ready)
+      if (cached) {
+        setFavEntry(cached);
+        setFavLoading(false);
+      } else {
+        setFavEntry(null);
+        setFavLoading(true);
+      }
 
       try {
         const [dictEntry, img] = await Promise.all([
@@ -163,31 +175,41 @@ export function DictionaryView() {
         ]);
         setFavEntry(dictEntry);
         setFavImageUrl(img);
+        cacheFavoriteEntry(clean, dictEntry);
       } catch (err) {
-        setFavEntry(null);
-        const msg = err instanceof Error ? err.message : 'Error al cargar la definición.';
-        if (
-          msg.includes('404') ||
-          msg.toLowerCase().includes('not found') ||
-          msg.includes('no encontrada')
-        ) {
-          setFavError(
-            `No se encontró "${clean}" en ${targetLang.toUpperCase()}.`
-          );
-        } else {
-          setFavError(msg);
+        if (!cached) {
+          setFavEntry(null);
+          const msg = err instanceof Error ? err.message : 'Error al cargar la definición.';
+          if (
+            msg.includes('404') ||
+            msg.toLowerCase().includes('not found') ||
+            msg.includes('no encontrada')
+          ) {
+            setFavError(`No se encontró "${clean}" en ${targetLang.toUpperCase()}.`);
+          } else {
+            setFavError(msg);
+          }
         }
       } finally {
         setFavLoading(false);
       }
     },
-    [language, favoriteLangs]
+    [language, favoriteLangs, favoriteEntries, cacheFavoriteEntry]
   );
 
+  const favAvailableLangs = useMemo(() => {
+    const set = new Set<LanguageCode>();
+    favorites.forEach((w) => {
+      set.add(favoriteLangs[w.toLowerCase()] ?? language);
+    });
+    return Array.from(set);
+  }, [favorites, favoriteLangs, language]);
+
   const sortedFavorites = useMemo(() => {
-    if (favSort === 'recent') return [...favorites].reverse();
-    return [...favorites].sort((a, b) => a.localeCompare(b));
-  }, [favorites, favSort]);
+    const base = favSort === 'recent' ? [...favorites].reverse() : [...favorites].sort((a, b) => a.localeCompare(b));
+    if (favLangFilter === 'all') return base;
+    return base.filter((w) => (favoriteLangs[w.toLowerCase()] ?? language) === favLangFilter);
+  }, [favorites, favSort, favLangFilter, favoriteLangs, language]);
 
   const filteredFavorites = useMemo(
     () =>
@@ -231,11 +253,18 @@ export function DictionaryView() {
 
   useEffect(() => {
     if (!favOpen || !studyMode || !activeFlashWord || !revealed) return;
+    const cached = favoriteEntries[activeFlashWord.toLowerCase()];
+    const cachedDef = cached?.meanings[0]?.definitions[0]?.definition;
+    if (cachedDef) {
+      setCardDef(cachedDef);
+      return;
+    }
     let cancelled = false;
     setCardDef('Buscando definición...');
     fetchDictionary(activeFlashWord, activeFlashLang)
       .then((res) => {
         if (!cancelled) {
+          cacheFavoriteEntry(activeFlashWord, res);
           setCardDef(
             res.meanings[0]?.definitions[0]?.definition || 'Sin definición disponible.'
           );
@@ -247,7 +276,7 @@ export function DictionaryView() {
     return () => {
       cancelled = true;
     };
-  }, [favOpen, studyMode, activeFlashWord, activeFlashLang, revealed]);
+  }, [favOpen, studyMode, activeFlashWord, activeFlashLang, revealed, favoriteEntries, cacheFavoriteEntry]);
 
   const [listening, setListening] = useState(false);
   const stopVoiceRef = useRef<(() => void) | null>(null);
@@ -405,17 +434,22 @@ export function DictionaryView() {
     if (!ok) toast.error('Tu navegador no soporta síntesis de voz.');
   };
 
-  const handleToggleFav = (word: string, langCode: LanguageCode = language) => {
+  const handleToggleFav = (
+    word: string,
+    langCode: LanguageCode = language,
+    entryData?: DictionaryEntry
+  ) => {
     const prevLang = favoriteLangs[word.toLowerCase()] ?? langCode;
-    const added = toggleFavorite(word, langCode);
+    const prevEntry = favoriteEntries[word.toLowerCase()] ?? entryData;
+    const added = toggleFavorite(word, langCode, entryData);
     if (added) {
-      toast.success(`"${word}" guardada en favoritos`);
+      toast.success(`"${word}" guardada en favoritos (disponible offline)`);
     } else {
       toast.info(`"${word}" eliminada de favoritos`, {
         action: {
           label: 'Deshacer',
           onClick: () => {
-            toggleFavorite(word, prevLang);
+            toggleFavorite(word, prevLang, prevEntry);
           },
         },
       });
@@ -467,7 +501,7 @@ export function DictionaryView() {
           <Button
             variant={isFav(wordEntry.word) ? 'secondary' : 'outline'}
             size="icon"
-            onClick={() => handleToggleFav(wordEntry.word, entryLang)}
+            onClick={() => handleToggleFav(wordEntry.word, entryLang, wordEntry)}
             aria-label={isFav(wordEntry.word) ? 'Quitar de favoritos' : 'Guardar en favoritos'}
             title={isFav(wordEntry.word) ? 'Guardada' : 'Guardar'}
           >
@@ -997,6 +1031,41 @@ export function DictionaryView() {
                 </button>
               </div>
             </div>
+
+            {favAvailableLangs.length > 1 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setFavLangFilter('all')}
+                  className={cn(
+                    'rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer',
+                    favLangFilter === 'all'
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  Todos ({favorites.length})
+                </button>
+                {favAvailableLangs.map((code) => {
+                  const langObj = LANGUAGES.find((l) => l.code === code);
+                  return (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => setFavLangFilter(code)}
+                      className={cn(
+                        'rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer',
+                        favLangFilter === code
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                      )}
+                    >
+                      {langObj ? `${langObj.short} · ${langObj.name}` : code.toUpperCase()}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {filteredFavorites.length === 0 ? (
               <Card>

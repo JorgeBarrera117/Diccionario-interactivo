@@ -8,6 +8,8 @@ import {
   Trash2,
   Compass,
   Sparkles,
+  ArrowLeftRight,
+  CornerDownLeft,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { formatResultNumber, latexToAsciiMath } from '@/lib/mathFormat';
@@ -31,9 +33,28 @@ const QUICK_CALC_EXAMPLES = [
   { latex: '\\log_{10}\\left(100\\right) + \\ln\\left(e\\right)', label: 'Logaritmos' },
 ];
 
-interface CalcHistoryEntry {
-  latex: string;
-  resultTex: string;
+function numberToFractionLatex(val: number): string | null {
+  if (!Number.isFinite(val) || Number.isInteger(val)) return null;
+  const maxDen = 10000;
+  let bestNum = 1;
+  let bestDen = 1;
+  let bestErr = Math.abs(val - 1);
+  const sign = val < 0 ? -1 : 1;
+  const abs = Math.abs(val);
+
+  for (let den = 2; den <= maxDen; den++) {
+    const num = Math.round(abs * den);
+    const err = Math.abs(abs - num / den);
+    if (err < bestErr) {
+      bestErr = err;
+      bestNum = num;
+      bestDen = den;
+      if (err < 1e-9) break;
+    }
+  }
+  if (bestErr > 1e-6 || bestDen === 1) return null;
+  const prefix = sign < 0 ? '-' : '';
+  return `${prefix}\\frac{${bestNum}}{${bestDen}}`;
 }
 
 export function CalculatorTab() {
@@ -41,57 +62,79 @@ export function CalculatorTab() {
     (s) => s.settings
   );
   const updateSettings = useAppStore((s) => s.updateSettings);
+  const history = useAppStore((s) => s.calcHistory);
+  const addCalcHistory = useAppStore((s) => s.addCalcHistory);
+  const clearCalcHistory = useAppStore((s) => s.clearCalcHistory);
 
   const [latex, setLatex] = useState('\\sqrt{144} + 2^{5}');
   const [resultTex, setResultTex] = useState('44');
+  const [lastNumeric, setLastNumeric] = useState<number | null>(44);
+  const [preferFraction, setPreferFraction] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [history, setHistory] = useState<CalcHistoryEntry[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
 
-  const computeTex = (rawLatex: string): string | null => {
+  const evaluateValue = (rawLatex: string): { tex: string; num: number | null } | null => {
     const ascii = latexToAsciiMath(rawLatex);
     if (!ascii) return null;
-    const scope =
-      angleUnit === 'deg'
+    const scope: Record<string, unknown> = {
+      ...(angleUnit === 'deg'
         ? {
             sin: (x: number) => Math.sin((x * Math.PI) / 180),
             cos: (x: number) => Math.cos((x * Math.PI) / 180),
             tan: (x: number) => Math.tan((x * Math.PI) / 180),
           }
-        : {};
+        : {}),
+      ...(lastNumeric !== null ? { Ans: lastNumeric, ans: lastNumeric } : {}),
+    };
     const val = math.evaluate(ascii, scope);
     if (typeof val === 'function') return null;
-    return typeof val === 'number'
-      ? formatResultNumber(val, decimalPlaces, scientificNotation)
-      : math.format(val, { precision: decimalPlaces + 2 });
+    if (typeof val === 'number') {
+      return {
+        tex: formatResultNumber(val, decimalPlaces, scientificNotation),
+        num: Number.isFinite(val) ? val : null,
+      };
+    }
+    return {
+      tex: math.format(val, { precision: decimalPlaces + 2 }),
+      num: null,
+    };
   };
 
-  // Instant live preview as the user types (heurística #1: visibilidad inmediata)
-  const livePreviewTex = useMemo(() => {
+  // Instant live preview as the user types
+  const livePreview = useMemo(() => {
     try {
-      return computeTex(latex);
+      return evaluateValue(latex);
     } catch {
       return null;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [latex, angleUnit, decimalPlaces, scientificNotation]);
+  }, [latex, angleUnit, decimalPlaces, scientificNotation, lastNumeric]);
 
   const evaluateLatex = (rawLatex: string) => {
     try {
-      const formattedTex = computeTex(rawLatex);
-      if (!formattedTex) return;
+      const evaluated = evaluateValue(rawLatex);
+      if (!evaluated) return;
 
-      setResultTex(formattedTex);
+      setResultTex(evaluated.tex);
+      if (evaluated.num !== null) setLastNumeric(evaluated.num);
       setError(null);
-      setHistory((prev) =>
-        [{ latex: rawLatex, resultTex: formattedTex }, ...prev].slice(0, 20)
-      );
+      addCalcHistory({
+        latex: rawLatex,
+        resultTex: evaluated.tex,
+        numericVal: evaluated.num ?? undefined,
+      });
     } catch {
       setError('Expresión incompleta o inválida');
     }
   };
 
-  const displayTex = error ? null : (livePreviewTex ?? resultTex);
+  const activeNumeric = error ? null : (livePreview?.num ?? lastNumeric);
+  const fractionTex = useMemo(
+    () => (activeNumeric !== null ? numberToFractionLatex(activeNumeric) : null),
+    [activeNumeric]
+  );
+  const decimalTex = error ? null : (livePreview?.tex ?? resultTex);
+  const displayTex = preferFraction && fractionTex ? fractionTex : decimalTex;
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -99,18 +142,35 @@ export function CalculatorTab() {
         <CardContent className="space-y-4 p-4 sm:p-6">
           {/* Compact Top Action Bar */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                updateSettings({ angleUnit: angleUnit === 'rad' ? 'deg' : 'rad' })
-              }
-              title="Pulsa para alternar entre Radianes y Grados"
-              className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 font-mono text-xs font-semibold uppercase tracking-wider text-foreground transition-colors hover:bg-muted/70 active:scale-[0.98] cursor-pointer"
-            >
-              <Compass className="h-3.5 w-3.5 text-primary" />
-              <span>{angleUnit === 'deg' ? 'DEG (°)' : 'RAD'}</span>
-              <span className="text-muted-foreground">· {decimalPlaces} dec.</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() =>
+                  updateSettings({ angleUnit: angleUnit === 'rad' ? 'deg' : 'rad' })
+                }
+                title="Pulsa para alternar entre Radianes y Grados"
+                className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 font-mono text-xs font-semibold uppercase tracking-wider text-foreground transition-colors hover:bg-muted/70 active:scale-[0.98] cursor-pointer"
+              >
+                <Compass className="h-3.5 w-3.5 text-primary" />
+                <span>{angleUnit === 'deg' ? 'DEG (°)' : 'RAD'}</span>
+                <span className="text-muted-foreground">· {decimalPlaces} dec.</span>
+              </button>
+
+              {lastNumeric !== null && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setLatex((prev) => `${prev}${formatResultNumber(lastNumeric, decimalPlaces, false)}`)
+                  }
+                  title={`Insertar último resultado (${lastNumeric})`}
+                  className="font-mono text-xs"
+                >
+                  <CornerDownLeft className="h-3.5 w-3.5 text-primary" />
+                  Ans
+                </Button>
+              )}
+            </div>
 
             <div className="flex items-center gap-1.5">
               <ActionMenu
@@ -209,12 +269,12 @@ export function CalculatorTab() {
             placeholder="Escribe una expresión..."
           />
 
-          {/* Live + Final Result Display (Apple calm neutral inset + Peak-End Copy) */}
+          {/* Live + Final Result Display (Apple calm neutral inset + S⇔D + Copy) */}
           <div className="rounded-[14px] border border-border bg-muted/55 px-4 py-3.5 sm:px-5 sm:py-4">
             <div className="flex min-h-11 items-center justify-between gap-3">
               <div className="flex min-w-0 flex-1 items-center justify-between gap-3 overflow-x-auto">
                 <span className="shrink-0 text-[11px] font-medium text-muted-foreground">
-                  {error ? 'Error' : livePreviewTex ? 'Resultado en vivo' : 'Resultado'}
+                  {error ? 'Error' : livePreview ? 'Resultado en vivo' : 'Resultado'}
                 </span>
                 {error ? (
                   <span className="text-sm font-medium text-[#ff3b30] dark:text-[#ff453a]">{error}</span>
@@ -227,24 +287,39 @@ export function CalculatorTab() {
                   )
                 )}
               </div>
+
               {!error && displayTex && (
-                <CopyButton
-                  text={displayTex.replace(/\\times\s*10\^\{([^}]+)\}/g, 'e$1')}
-                  compact
-                  label="Copiar resultado"
-                />
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {fractionTex && (
+                    <Button
+                      variant={preferFraction ? 'secondary' : 'outline'}
+                      size="sm"
+                      onClick={() => setPreferFraction((v) => !v)}
+                      title="Alternar entre Fracción exacta y Decimal (S⇔D)"
+                      className="font-mono text-xs"
+                    >
+                      <ArrowLeftRight className="h-3 w-3 text-primary" />
+                      S⇔D
+                    </Button>
+                  )}
+                  <CopyButton
+                    text={(decimalTex ?? displayTex).replace(/\\times\s*10\^\{([^}]+)\}/g, 'e$1')}
+                    compact
+                    label="Copiar resultado"
+                  />
+                </div>
               )}
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* KaTeX Calculation History Modal */}
+      {/* Persisted KaTeX Calculation History Modal */}
       <ContentModal
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}
         title="Historial en KaTeX"
-        subtitle="Pulsa cualquier cálculo para volver a editarlo"
+        subtitle="Guardado automáticamente · pulsa cualquier cálculo para editarlo"
         icon={<Clock className="h-4 w-4" />}
         maxWidthClass="max-w-lg"
         headerActions={
@@ -252,8 +327,8 @@ export function CalculatorTab() {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setHistory([])}
-              className="h-8 gap-1 text-xs text-muted-foreground hover:text-red-500"
+              onClick={clearCalcHistory}
+              className="h-9 gap-1 text-xs text-muted-foreground hover:text-[#ff3b30] dark:hover:text-[#ff453a]"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Limpiar
@@ -263,7 +338,7 @@ export function CalculatorTab() {
       >
         {history.length === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">
-            Aún no hay operaciones registradas en esta sesión.
+            Aún no hay operaciones guardadas. Pulsa «Calcular =» para registrar tus cálculos.
           </p>
         ) : (
           <ul className="space-y-2">
@@ -274,9 +349,10 @@ export function CalculatorTab() {
                   onClick={() => {
                     setLatex(item.latex);
                     setResultTex(item.resultTex);
+                    if (item.numericVal !== undefined) setLastNumeric(item.numericVal);
                     setHistoryOpen(false);
                   }}
-                  className="w-full rounded-xl border border-border bg-muted/30 px-4 py-3 text-right transition-colors hover:border-primary/40 hover:bg-muted cursor-pointer"
+                  className="w-full rounded-[12px] border border-border bg-muted/35 px-4 py-3 text-right transition-colors hover:bg-muted cursor-pointer"
                 >
                   <div className="overflow-x-auto text-xs text-muted-foreground">
                     <KatexMath tex={item.latex} />

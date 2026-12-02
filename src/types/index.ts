@@ -23,6 +23,15 @@ export interface UserSettings {
   scientificNotation: boolean;
   showWordOfDay: boolean;
   speechRate: number;
+  speechVoiceURI: string;
+  startSection: AppSection;
+  reduceMotion: boolean;
+}
+
+export interface CalcHistoryItem {
+  latex: string;
+  resultTex: string;
+  numericVal?: number;
 }
 
 export interface HistoryItem {
@@ -59,7 +68,7 @@ export interface WordPhonetic {
 
 export interface DictionaryEntry {
   word: string;
-  phonetic: string | null;
+  phonetic?: string | null;
   phonetics: WordPhonetic[];
   meanings: WordMeaning[];
 }

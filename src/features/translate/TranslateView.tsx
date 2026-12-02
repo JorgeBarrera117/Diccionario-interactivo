@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -14,11 +14,18 @@ import {
   ChevronDown,
   Search,
   ClipboardPaste,
+  Mic,
+  MicOff,
+  BookOpen,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { LANGUAGES } from '@/services/dictionary';
 import { translateText } from '@/services/translate';
-import { speakText } from '@/lib/speech';
+import {
+  isVoiceSearchSupported,
+  speakText,
+  startVoiceRecognition,
+} from '@/lib/speech';
 import { useAppStore } from '@/store/useAppStore';
 import type { LanguageCode } from '@/types';
 import { Card, CardContent } from '@/components/ui/card';
@@ -52,6 +59,8 @@ export function TranslateView() {
   const [savedOpen, setSavedOpen] = useState(false);
   const [savedFilter, setSavedFilter] = useState('');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const [listening, setListening] = useState(false);
+  const stopVoiceRef = useRef<(() => void) | null>(null);
 
   const savedTranslations = useAppStore((s) => s.savedTranslations);
   const toggleSavedTranslation = useAppStore((s) => s.toggleSavedTranslation);
@@ -59,7 +68,44 @@ export function TranslateView() {
   const removeSavedTranslation = useAppStore((s) => s.removeSavedTranslation);
   const requestedTranslation = useAppStore((s) => s.requestedTranslation);
   const clearRequestedTranslation = useAppStore((s) => s.clearRequestedTranslation);
+  const openWordInDictionary = useAppStore((s) => s.openWordInDictionary);
   const speechRate = useAppStore((s) => s.settings.speechRate);
+
+  const handleVoiceToggle = () => {
+    if (listening) {
+      stopVoiceRef.current?.();
+      setListening(false);
+      return;
+    }
+    if (!isVoiceSearchSupported()) {
+      toast.error('Tu navegador no soporta reconocimiento de voz.');
+      return;
+    }
+    setListening(true);
+    toast.info('Escuchando... dicta el texto a traducir');
+    stopVoiceRef.current = startVoiceRecognition(
+      sourceLang,
+      (transcript) => {
+        setListening(false);
+        setSourceText((prev) =>
+          prev.trim() ? `${prev.trim()} ${transcript}`.slice(0, 5000) : transcript.slice(0, 5000)
+        );
+      },
+      () => setListening(false),
+      (msg) => {
+        setListening(false);
+        toast.error(msg);
+      }
+    );
+  };
+
+  const singleTranslatedWord = useMemo(() => {
+    const clean = translatedText.trim();
+    if (!clean || clean.includes(' ') || clean.includes('\n') || clean.length > 36) {
+      return null;
+    }
+    return clean.replace(/[.,;:!?¡¿"'()]/g, '');
+  }, [translatedText]);
 
   const filteredSaved = useMemo(() => {
     const q = savedFilter.trim().toLowerCase();
@@ -537,6 +583,18 @@ export function TranslateView() {
                     Pegar
                   </Button>
                 )}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleVoiceToggle}
+                  aria-label={listening ? 'Detener dictado por voz' : 'Dictar por voz'}
+                  title={listening ? 'Detener dictado' : 'Dictar por voz'}
+                  className={cn(
+                    listening && 'animate-pulse bg-[#ff3b30]/15 text-[#ff3b30] dark:text-[#ff453a]'
+                  )}
+                >
+                  {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                </Button>
                 {sourceText && (
                   <>
                     <Button
@@ -598,7 +656,22 @@ export function TranslateView() {
               )}
             </div>
 
-            <div className="mt-3 flex items-center justify-end gap-1 border-t border-border/60 pt-2.5">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-border/60 pt-2.5">
+              <div>
+                {singleTranslatedWord && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => openWordInDictionary(singleTranslatedWord, targetLang)}
+                    title={`Buscar "${singleTranslatedWord}" en el Diccionario`}
+                    className="gap-1.5 text-xs text-primary"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    Ver en Diccionario
+                  </Button>
+                )}
+              </div>
+              <div className="flex items-center gap-1">
               <Button
                 variant="ghost"
                 size="icon"
@@ -670,6 +743,7 @@ export function TranslateView() {
                   )}
                 </ActionMenu>
               )}
+              </div>
             </div>
           </div>
         </div>

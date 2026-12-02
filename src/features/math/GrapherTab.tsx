@@ -6,7 +6,9 @@ import {
   RotateCcw,
   Lightbulb,
   ChevronDown,
+  Download,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { KatexMath } from '@/components/ui/katex-math';
@@ -42,6 +44,18 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
   const dragRef = useRef<{ startX: number; startY: number; orig: typeof range } | null>(
     null
   );
+  const pinchRef = useRef<{ dist: number; orig: typeof range } | null>(null);
+
+  const exportPng = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const url = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `solverx-grafica-${new Date().toISOString().slice(0, 10)}.png`;
+    a.click();
+    toast.success('Gráfica exportada como PNG');
+  };
 
   // Redraw crisply whenever the viewport or split-screen container resizes
   useEffect(() => {
@@ -346,14 +360,37 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
               size="icon"
               onClick={() => setRange({ xMin: -10, xMax: 10, yMin: -6, yMax: 6 })}
               title="Restablecer vista"
+              aria-label="Restablecer vista"
             >
               <RotateCcw className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={exportPng}
+              title="Exportar gráfica como PNG"
+              aria-label="Exportar gráfica como PNG"
+            >
+              <Download className="h-4 w-4" />
             </Button>
           </div>
           <canvas
             ref={canvasRef}
             className="h-[240px] w-full touch-none cursor-grab active:cursor-grabbing sm:h-[340px] lg:h-[420px] xl:h-[480px]"
+            onWheel={(e) => {
+              e.preventDefault();
+              zoom(e.deltaY > 0 ? 1.12 : 0.89);
+            }}
             onTouchStart={(e) => {
+              if (e.touches.length === 2) {
+                const [a, b] = [e.touches[0], e.touches[1]];
+                pinchRef.current = {
+                  dist: Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY),
+                  orig: { ...range },
+                };
+                dragRef.current = null;
+                return;
+              }
               const t = e.touches[0];
               if (!t) return;
               dragRef.current = {
@@ -363,6 +400,20 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
               };
             }}
             onTouchMove={(e) => {
+              if (e.touches.length === 2 && pinchRef.current) {
+                const [a, b] = [e.touches[0], e.touches[1]];
+                const nextDist = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
+                if (nextDist > 10 && pinchRef.current.dist > 10) {
+                  const factor = pinchRef.current.dist / nextDist;
+                  const { orig } = pinchRef.current;
+                  const cx = (orig.xMin + orig.xMax) / 2;
+                  const cy = (orig.yMin + orig.yMax) / 2;
+                  const hx = ((orig.xMax - orig.xMin) / 2) * factor;
+                  const hy = ((orig.yMax - orig.yMin) / 2) * factor;
+                  setRange({ xMin: cx - hx, xMax: cx + hx, yMin: cy - hy, yMax: cy + hy });
+                }
+                return;
+              }
               const t = e.touches[0];
               const canvas = canvasRef.current;
               if (!t || !canvas || !dragRef.current) return;
@@ -379,6 +430,7 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
             }}
             onTouchEnd={() => {
               dragRef.current = null;
+              pinchRef.current = null;
             }}
             onMouseDown={(e) => {
               dragRef.current = {

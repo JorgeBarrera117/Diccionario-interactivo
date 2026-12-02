@@ -1,10 +1,23 @@
 import type { LanguageCode } from '@/types';
 import { LANGUAGES } from '@/services/dictionary';
+import { useAppStore } from '@/store/useAppStore';
+
+export function getAvailableVoices(lang?: LanguageCode): SpeechSynthesisVoice[] {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    return [];
+  }
+  const all = window.speechSynthesis.getVoices();
+  if (!lang) return all;
+  const prefix = lang.toLowerCase();
+  const matching = all.filter((v) => v.lang.toLowerCase().startsWith(prefix));
+  return matching.length > 0 ? matching : all;
+}
 
 export function speakText(
   text: string,
   lang: LanguageCode,
-  rate = 0.96
+  rate = 1.0,
+  voiceURI?: string
 ): boolean {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     return false;
@@ -12,8 +25,22 @@ export function speakText(
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   const langInfo = LANGUAGES.find((l) => l.code === lang);
-  utterance.lang = langInfo?.bcp47 ?? 'en-US';
+  utterance.lang = langInfo?.bcp47 ?? 'es-ES';
   utterance.rate = rate;
+
+  const preferredURI =
+    voiceURI !== undefined
+      ? voiceURI
+      : useAppStore.getState().settings.speechVoiceURI;
+  if (preferredURI) {
+    const match = window.speechSynthesis
+      .getVoices()
+      .find((v) => v.voiceURI === preferredURI);
+    if (match && match.lang.toLowerCase().startsWith(lang.toLowerCase())) {
+      utterance.voice = match;
+    }
+  }
+
   window.speechSynthesis.speak(utterance);
   return true;
 }
@@ -55,7 +82,7 @@ export function startVoiceRecognition(
 
   const recognition = new Ctor();
   const langInfo = LANGUAGES.find((l) => l.code === lang);
-  recognition.lang = langInfo?.bcp47 ?? 'en-US';
+  recognition.lang = langInfo?.bcp47 ?? 'es-ES';
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
 

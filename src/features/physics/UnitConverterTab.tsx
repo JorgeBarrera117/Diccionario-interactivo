@@ -95,6 +95,49 @@ const UNIT_CATEGORIES: UnitCategory[] = [
       { id: 'F', label: 'Fahrenheit', tex: '^\\circ\\text{F}', toBase: (v) => ((v - 32) * 5) / 9 + 273.15, fromBase: (v) => ((v - 273.15) * 9) / 5 + 32 },
     ],
   },
+  {
+    id: 'time',
+    label: 'Tiempo',
+    units: [
+      { id: 's', label: 'Segundos', tex: '\\text{s}', ...linear(1) },
+      { id: 'ms', label: 'Milisegundos', tex: '\\text{ms}', ...linear(0.001) },
+      { id: 'min', label: 'Minutos', tex: '\\text{min}', ...linear(60) },
+      { id: 'h', label: 'Horas', tex: '\\text{h}', ...linear(3600) },
+      { id: 'd', label: 'Días', tex: '\\text{d}', ...linear(86400) },
+    ],
+  },
+  {
+    id: 'area',
+    label: 'Área',
+    units: [
+      { id: 'm2', label: 'Metros cuadrados', tex: '\\text{m}^2', ...linear(1) },
+      { id: 'cm2', label: 'Centímetros²', tex: '\\text{cm}^2', ...linear(1e-4) },
+      { id: 'km2', label: 'Kilómetros²', tex: '\\text{km}^2', ...linear(1e6) },
+      { id: 'ha', label: 'Hectáreas', tex: '\\text{ha}', ...linear(1e4) },
+      { id: 'ft2', label: 'Pies cuadrados', tex: '\\text{ft}^2', ...linear(0.09290304) },
+    ],
+  },
+  {
+    id: 'volume',
+    label: 'Volumen',
+    units: [
+      { id: 'L', label: 'Litros', tex: '\\text{L}', ...linear(1) },
+      { id: 'mL', label: 'Mililitros', tex: '\\text{mL}', ...linear(0.001) },
+      { id: 'm3', label: 'Metros cúbicos', tex: '\\text{m}^3', ...linear(1000) },
+      { id: 'gal', label: 'Galones (US)', tex: '\\text{gal}', ...linear(3.785411784) },
+    ],
+  },
+  {
+    id: 'data',
+    label: 'Datos',
+    units: [
+      { id: 'B', label: 'Bytes', tex: '\\text{B}', ...linear(1) },
+      { id: 'KB', label: 'Kilobytes', tex: '\\text{KB}', ...linear(1024) },
+      { id: 'MB', label: 'Megabytes', tex: '\\text{MB}', ...linear(1024 ** 2) },
+      { id: 'GB', label: 'Gigabytes', tex: '\\text{GB}', ...linear(1024 ** 3) },
+      { id: 'TB', label: 'Terabytes', tex: '\\text{TB}', ...linear(1024 ** 4) },
+    ],
+  },
 ];
 
 export function UnitConverterTab() {

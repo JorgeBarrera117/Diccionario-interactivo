@@ -481,13 +481,22 @@ export function ChemistryView() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border bg-muted/40 px-3 py-3 text-center text-primary">
-                {convTex ? (
-                  <KatexMath tex={convTex} display className="text-base font-semibold" />
-                ) : (
-                  <span className="text-xs text-muted-foreground">
-                    Completa 2 valores para calcular el tercero automáticamente.
-                  </span>
+              <div className="flex items-center justify-between gap-3 rounded-[14px] border border-border bg-muted/55 px-4 py-3 text-foreground">
+                <div className="min-w-0 flex-1 overflow-x-auto text-center">
+                  {convTex ? (
+                    <KatexMath tex={convTex} display className="text-base font-semibold" />
+                  ) : (
+                    <span className="text-xs text-muted-foreground">
+                      Completa 2 valores para calcular el tercero automáticamente.
+                    </span>
+                  )}
+                </div>
+                {convTex && (
+                  <CopyButton
+                    text={convTex.replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '($1)/($2)').replace(/\\,|\\cdot|\\text\{([^}]+)\}/g, '$1')}
+                    compact
+                    label="Copiar conversión de moles"
+                  />
                 )}
               </div>
             </div>
