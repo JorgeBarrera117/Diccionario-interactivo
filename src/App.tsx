@@ -124,7 +124,7 @@ export function App() {
 
   if (settingsOpen) {
     return (
-      <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
+      <div className="min-h-screen overflow-x-clip bg-background text-foreground">
         <Suspense fallback={<SectionFallback />}>
           <SettingsView />
         </Suspense>
@@ -135,7 +135,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
+    <div className="min-h-screen overflow-x-clip bg-background text-foreground">
       <SidebarRail />
 
       <div className="flex min-h-screen flex-col md:pl-[92px] xl:pl-64">
