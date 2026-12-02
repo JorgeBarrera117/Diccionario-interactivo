@@ -18,6 +18,9 @@ import { NAV_ITEMS } from './Navbar';
 import { LANGUAGES } from '@/services/dictionary';
 import { cn } from '@/lib/utils';
 
+const ITEM_CLASS =
+  'group flex items-center justify-between gap-2.5 rounded-[9px] px-2.5 py-2 text-[13px] font-medium text-foreground transition-colors aria-selected:bg-primary aria-selected:text-primary-foreground cursor-pointer';
+
 export function CommandPalette() {
   const open = useAppStore((s) => s.commandOpen);
   const setOpen = useAppStore((s) => s.setCommandOpen);
@@ -79,7 +82,7 @@ export function CommandPalette() {
             placeholder="Ir a una sección, buscar palabra o ejecutar acción..."
             className="h-12 flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
           />
-          <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+          <kbd className="rounded-[6px] border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
             ESC
           </kbd>
         </div>
@@ -99,14 +102,16 @@ export function CommandPalette() {
                 onSelect={() =>
                   runAndClose(() => openWordInDictionary(search.trim()))
                 }
-                className="flex items-center justify-between rounded-lg px-2.5 py-2 text-sm text-foreground aria-selected:bg-accent aria-selected:text-accent-foreground cursor-pointer"
+                className={ITEM_CLASS}
               >
                 <span className="flex items-center gap-2.5">
-                  <Sparkles className="h-4 w-4 text-primary" />
-                  Buscar <strong className="font-semibold">“{search.trim()}”</strong> en
-                  Diccionario ({language.toUpperCase()})
+                  <Sparkles className="h-4 w-4 text-primary group-aria-selected:text-primary-foreground" />
+                  <span>
+                    Buscar <strong className="font-semibold">“{search.trim()}”</strong> en
+                    Diccionario ({language.toUpperCase()})
+                  </span>
                 </span>
-                <CornerDownLeft className="h-3.5 w-3.5 text-muted-foreground" />
+                <CornerDownLeft className="h-3.5 w-3.5 text-muted-foreground group-aria-selected:text-primary-foreground/80" />
               </Command.Item>
             </Command.Group>
           )}
@@ -122,10 +127,12 @@ export function CommandPalette() {
                   key={item.id}
                   value={`${item.label} ${item.id}`}
                   onSelect={() => runAndClose(() => setActiveSection(item.id))}
-                  className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-foreground aria-selected:bg-accent aria-selected:text-accent-foreground cursor-pointer"
+                  className={ITEM_CLASS}
                 >
-                  <Icon className="h-4 w-4 text-muted-foreground" />
-                  <span>Ir a {item.label}</span>
+                  <span className="flex items-center gap-2.5">
+                    <Icon className="h-4 w-4 text-muted-foreground group-aria-selected:text-primary-foreground" />
+                    <span>Ir a {item.label}</span>
+                  </span>
                 </Command.Item>
               );
             })}
@@ -145,10 +152,12 @@ export function CommandPalette() {
                       openWordInDictionary(word, favoriteLangs[word.toLowerCase()])
                     )
                   }
-                  className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-foreground aria-selected:bg-accent aria-selected:text-accent-foreground cursor-pointer"
+                  className={ITEM_CLASS}
                 >
-                  <Heart className="h-4 w-4 text-rose-500" />
-                  <span>{word}</span>
+                  <span className="flex items-center gap-2.5">
+                    <Heart className="h-4 w-4 text-rose-500 group-aria-selected:text-primary-foreground" />
+                    <span>{word}</span>
+                  </span>
                 </Command.Item>
               ))}
             </Command.Group>
@@ -168,28 +177,30 @@ export function CommandPalette() {
                   );
                 })
               }
-              className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-foreground aria-selected:bg-accent aria-selected:text-accent-foreground cursor-pointer"
+              className={ITEM_CLASS}
             >
-              {theme === 'dark' ? (
-                <Sun className="h-4 w-4 text-amber-400" />
-              ) : (
-                <Moon className="h-4 w-4 text-muted-foreground" />
-              )}
-              <span>
-                Cambiar a modo {theme === 'dark' ? 'claro' : 'oscuro'}
+              <span className="flex items-center gap-2.5">
+                {theme === 'dark' ? (
+                  <Sun className="h-4 w-4 text-amber-400 group-aria-selected:text-primary-foreground" />
+                ) : (
+                  <Moon className="h-4 w-4 text-muted-foreground group-aria-selected:text-primary-foreground" />
+                )}
+                <span>
+                  Cambiar a modo {theme === 'dark' ? 'claro' : 'oscuro'}
+                </span>
               </span>
             </Command.Item>
 
             <Command.Item
               value="abrir ajustes configuracion preferencias settings"
               onSelect={() => runAndClose(() => setSettingsOpen(true))}
-              className="flex items-center justify-between rounded-lg px-2.5 py-2 text-sm text-foreground aria-selected:bg-accent aria-selected:text-accent-foreground cursor-pointer"
+              className={ITEM_CLASS}
             >
               <span className="flex items-center gap-2.5">
-                <Settings className="h-4 w-4 text-muted-foreground" />
+                <Settings className="h-4 w-4 text-muted-foreground group-aria-selected:text-primary-foreground" />
                 <span>Abrir Ajustes</span>
               </span>
-              <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+              <kbd className="rounded-[6px] border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground group-aria-selected:border-primary-foreground/30 group-aria-selected:bg-primary-foreground/15 group-aria-selected:text-primary-foreground">
                 Ctrl ,
               </kbd>
             </Command.Item>
@@ -197,10 +208,12 @@ export function CommandPalette() {
             <Command.Item
               value="abrir historial reciente sidebar panel"
               onSelect={() => runAndClose(() => setSidebarOpen(true))}
-              className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-foreground aria-selected:bg-accent aria-selected:text-accent-foreground cursor-pointer"
+              className={ITEM_CLASS}
             >
-              <History className="h-4 w-4 text-muted-foreground" />
-              <span>Abrir panel de Historial reciente</span>
+              <span className="flex items-center gap-2.5">
+                <History className="h-4 w-4 text-muted-foreground group-aria-selected:text-primary-foreground" />
+                <span>Abrir panel de Historial reciente</span>
+              </span>
             </Command.Item>
           </Command.Group>
 
@@ -219,10 +232,10 @@ export function CommandPalette() {
                     toast.success(`Idioma cambiado a ${l.name}`);
                   })
                 }
-                className="flex items-center justify-between rounded-lg px-2.5 py-2 text-sm text-foreground aria-selected:bg-accent aria-selected:text-accent-foreground cursor-pointer"
+                className={ITEM_CLASS}
               >
                 <span className="flex items-center gap-2.5">
-                  <Globe className="h-4 w-4 text-muted-foreground" />
+                  <Globe className="h-4 w-4 text-muted-foreground group-aria-selected:text-primary-foreground" />
                   <span>
                     {l.name} ({l.native})
                   </span>
@@ -230,7 +243,7 @@ export function CommandPalette() {
                 {language === l.code && (
                   <span
                     className={cn(
-                      'rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary'
+                      'rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary group-aria-selected:bg-primary-foreground/20 group-aria-selected:text-primary-foreground'
                     )}
                   >
                     Activo

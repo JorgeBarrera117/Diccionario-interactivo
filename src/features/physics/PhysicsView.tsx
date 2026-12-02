@@ -32,6 +32,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { CopyButton } from '@/components/ui/copy-button';
 import { KatexMath } from '@/components/ui/katex-math';
 import {
   ScientificMiniBar,
@@ -386,8 +387,11 @@ export function PhysicsView() {
                           }
                           className={cn(
                             'h-11 font-mono text-sm',
-                            isTarget &&
-                              'border-dashed border-primary/60 bg-accent/25 placeholder:text-primary/70'
+                            isTarget
+                              ? 'border-dashed border-primary/60 bg-primary/[0.05] placeholder:text-primary/70'
+                              : activeVarKey === v.key
+                                ? 'border-primary/50'
+                                : ''
                           )}
                         />
                       </div>
@@ -410,9 +414,9 @@ export function PhysicsView() {
                 }}
               />
 
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button
-                  className="h-11 flex-1 rounded-xl"
+                  className="h-11 flex-1"
                   onClick={() => solveWith(formula, values)}
                 >
                   <Calculator className="h-4 w-4" />
@@ -420,12 +424,32 @@ export function PhysicsView() {
                 </Button>
                 <Button
                   variant="outline"
-                  className="h-11 rounded-xl"
+                  className="h-11 gap-1.5"
+                  onClick={() => {
+                    const sampleVals: Record<string, string> = {};
+                    formula.vars.forEach((v, idx) => {
+                      if (idx === 0) return; // Leave first var as unknown
+                      sampleVals[v.key] = String(
+                        v.defaultVal !== undefined ? v.defaultVal : (idx * 3 + 2)
+                      );
+                    });
+                    setValues(sampleVals);
+                    solveWith(formula, sampleVals);
+                  }}
+                  title="Rellenar datos de ejemplo y resolver"
+                >
+                  <Lightbulb className="h-4 w-4 text-primary" />
+                  <span className="hidden sm:inline">Probar ejemplo</span>
+                </Button>
+                <Button
+                  variant="outline"
+                  className="h-11"
                   onClick={() => {
                     setValues({});
                     setSolution(null);
                     setError(null);
                   }}
+                  aria-label="Limpiar campos"
                   title="Limpiar campos"
                 >
                   <RotateCcw className="h-4 w-4" />
@@ -435,7 +459,7 @@ export function PhysicsView() {
           </Card>
 
           {error && (
-            <div className="flex items-start gap-2.5 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300">
+            <div className="flex items-start gap-2.5 rounded-[14px] border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -444,11 +468,20 @@ export function PhysicsView() {
           {solution && (
             <div className="space-y-3">
               <Card>
-                <CardContent className="space-y-2 p-5 text-center">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Resultado — {solution.targetLabel}
-                  </p>
-                  <div className="overflow-x-auto rounded-[12px] border border-border bg-muted/55 py-3 text-foreground">
+                <CardContent className="space-y-3 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      <span>{formula.name}</span>
+                      <span>→</span>
+                      <span className="text-foreground">{solution.targetLabel}</span>
+                    </div>
+                    <CopyButton
+                      text={`${solution.valueTex}${solution.unitTex ? ` ${solution.unitTex.replace(/\\text\{([^}]+)\}/g, '$1')}` : ''}`}
+                      compact
+                      label="Copiar resultado físico"
+                    />
+                  </div>
+                  <div className="overflow-x-auto rounded-[12px] border border-border bg-muted/55 py-3 text-center text-foreground">
                     <KatexMath
                       tex={`${solution.targetSymbolTex} = ${solution.valueTex}${solution.unitTex ? `\\,${solution.unitTex}` : ''}`}
                       display
@@ -539,10 +572,10 @@ export function PhysicsView() {
                         setCatalogOpen(false);
                       }}
                       className={cn(
-                        'flex flex-col items-start gap-2 rounded-2xl border p-3.5 text-left transition-all cursor-pointer',
+                        'flex flex-col items-start gap-2 rounded-[14px] border p-3.5 text-left transition-colors cursor-pointer',
                         active
-                          ? 'border-primary bg-accent/60 ring-1 ring-primary/30'
-                          : 'border-border bg-card hover:border-primary/40'
+                          ? 'border-primary bg-muted/65 ring-1 ring-primary/30'
+                          : 'border-border bg-card hover:bg-muted/40'
                       )}
                     >
                       <div className="flex w-full items-center justify-between gap-2">
@@ -581,7 +614,7 @@ export function PhysicsView() {
                 value={nlpText}
                 onChange={(e) => setNlpText(e.target.value)}
                 placeholder="Ej: Un auto parte del reposo y acelera a 4 m/s² durante 10 segundos, calcula la velocidad final"
-                className="w-full rounded-2xl border border-border bg-card p-3.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+                className="w-full rounded-[12px] border border-border bg-card p-3.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/25"
               />
 
               <ScientificMiniBar
@@ -597,7 +630,7 @@ export function PhysicsView() {
                   widthClass="w-72"
                   triggerLabel="Ejemplos de enunciados"
                   trigger={
-                    <span className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-xs font-medium text-muted-foreground hover:border-primary/40 hover:text-foreground cursor-pointer">
+                    <span className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-medium text-muted-foreground hover:bg-muted/70 hover:text-foreground cursor-pointer">
                       <Lightbulb className="h-3.5 w-3.5 text-primary" />
                       Ejemplos
                       <ChevronDown className="h-3 w-3" />

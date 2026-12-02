@@ -4,6 +4,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { formatResultNumber, parseNumericOrMath } from '@/lib/mathFormat';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { CopyButton } from '@/components/ui/copy-button';
 import { KatexMath } from '@/components/ui/katex-math';
 import {
   ScientificMiniBar,
@@ -12,6 +13,8 @@ import {
 import { cn } from '@/lib/utils';
 
 type SolutionTool = 'molarity' | 'dilution' | 'ph';
+type MolarityField = 'M' | 'n' | 'V';
+type DilutionField = 'C1' | 'V1' | 'C2' | 'V2';
 
 export function SolutionsTab() {
   const { decimalPlaces, scientificNotation } = useAppStore((s) => s.settings);
@@ -21,6 +24,7 @@ export function SolutionsTab() {
   const [molM, setMolM] = useState('');
   const [molN, setMolN] = useState('0.5');
   const [molV, setMolV] = useState('0.25');
+  const [activeMolField, setActiveMolField] = useState<MolarityField>('n');
 
   // Dilution C1*V1 = C2*V2
   const [c1, setC1] = useState('2');
@@ -34,7 +38,24 @@ export function SolutionsTab() {
   const fmt = (v: number) =>
     formatResultNumber(v, decimalPlaces, scientificNotation);
 
-  const molarityTex = useMemo(() => {
+  const molTarget: MolarityField | null = useMemo(() => {
+    const empty: MolarityField[] = [];
+    if (!molM.trim()) empty.push('M');
+    if (!molN.trim()) empty.push('n');
+    if (!molV.trim()) empty.push('V');
+    return empty.length === 1 ? empty[0] : null;
+  }, [molM, molN, molV]);
+
+  const dilTarget: DilutionField | null = useMemo(() => {
+    const empty: DilutionField[] = [];
+    if (!c1.trim()) empty.push('C1');
+    if (!v1.trim()) empty.push('V1');
+    if (!c2.trim()) empty.push('C2');
+    if (!v2.trim()) empty.push('V2');
+    return empty.length === 1 ? empty[0] : null;
+  }, [c1, v1, c2, v2]);
+
+  const molarityResult = useMemo(() => {
     const M = parseNumericOrMath(molM);
     const n = parseNumericOrMath(molN);
     const V = parseNumericOrMath(molV);
@@ -42,19 +63,22 @@ export function SolutionsTab() {
     const hasN = Number.isFinite(n);
     const hasV = Number.isFinite(V) && V > 0;
 
-    if (!hasM && hasN && hasV) {
-      return `M = \\frac{${n}}{${V}} = ${fmt(n / V)}\\,\\text{mol/L}`;
+    if (!molM.trim() && hasN && hasV) {
+      const val = fmt(n / V);
+      return { tex: `M = \\frac{${n}}{${V}} = ${val}\\,\\text{mol/L}`, copy: `${val} mol/L` };
     }
-    if (hasM && !hasN && hasV) {
-      return `n = ${M} \\cdot ${V} = ${fmt(M * V)}\\,\\text{mol}`;
+    if (hasM && !molN.trim() && hasV) {
+      const val = fmt(M * V);
+      return { tex: `n = ${M} \\cdot ${V} = ${val}\\,\\text{mol}`, copy: `${val} mol` };
     }
     if (hasM && hasN && !molV.trim() && M > 0) {
-      return `V = \\frac{${n}}{${M}} = ${fmt(n / M)}\\,\\text{L}`;
+      const val = fmt(n / M);
+      return { tex: `V = \\frac{${n}}{${M}} = ${val}\\,\\text{L}`, copy: `${val} L` };
     }
     return null;
   }, [molM, molN, molV, decimalPlaces, scientificNotation]);
 
-  const dilutionTex = useMemo(() => {
+  const dilutionResult = useMemo(() => {
     const a = c1.trim() ? parseNumericOrMath(c1) : null;
     const b = v1.trim() ? parseNumericOrMath(v1) : null;
     const c = c2.trim() ? parseNumericOrMath(c2) : null;
@@ -62,27 +86,45 @@ export function SolutionsTab() {
     const nulls = [a, b, c, d].filter((x) => x === null).length;
     if (nulls !== 1) return null;
 
-    if (a === null && b! > 0)
-      return `C_1 = \\frac{${c} \\cdot ${d}}{${b}} = ${fmt((c! * d!) / b!)}\\,\\text{M}`;
-    if (b === null && a! > 0)
-      return `V_1 = \\frac{${c} \\cdot ${d}}{${a}} = ${fmt((c! * d!) / a!)}\\,\\text{mL}`;
-    if (c === null && d! > 0)
-      return `C_2 = \\frac{${a} \\cdot ${b}}{${d}} = ${fmt((a! * b!) / d!)}\\,\\text{M}`;
-    if (d === null && c! > 0)
-      return `V_2 = \\frac{${a} \\cdot ${b}}{${c}} = ${fmt((a! * b!) / c!)}\\,\\text{mL}`;
+    if (a === null && b! > 0) {
+      const val = fmt((c! * d!) / b!);
+      return { tex: `C_1 = \\frac{${c} \\cdot ${d}}{${b}} = ${val}\\,\\text{M}`, copy: `${val} M` };
+    }
+    if (b === null && a! > 0) {
+      const val = fmt((c! * d!) / a!);
+      return { tex: `V_1 = \\frac{${c} \\cdot ${d}}{${a}} = ${val}\\,\\text{mL}`, copy: `${val} mL` };
+    }
+    if (c === null && d! > 0) {
+      const val = fmt((a! * b!) / d!);
+      return { tex: `C_2 = \\frac{${a} \\cdot ${b}}{${d}} = ${val}\\,\\text{M}`, copy: `${val} M` };
+    }
+    if (d === null && c! > 0) {
+      const val = fmt((a! * b!) / c!);
+      return { tex: `V_2 = \\frac{${a} \\cdot ${b}}{${c}} = ${val}\\,\\text{mL}`, copy: `${val} mL` };
+    }
     return null;
   }, [c1, v1, c2, v2, decimalPlaces, scientificNotation]);
+
+  const insertIntoActiveMolarity = (snippet: string) => {
+    if (activeMolField === 'M') setMolM((p) => p + snippet);
+    else if (activeMolField === 'n') setMolN((p) => p + snippet);
+    else setMolV((p) => p + snippet);
+  };
 
   const poh = Math.max(0, Math.min(14, 14 - phVal));
   const hConc = Math.pow(10, -phVal);
   const ohConc = Math.pow(10, -poh);
-  const phLabel =
-    phVal < 6.8 ? 'Ácido' : phVal > 7.2 ? 'Básico (Alcalino)' : 'Neutro';
+  const phState =
+    phVal < 6.8
+      ? { label: 'Ácido', badge: 'bg-[#ff3b30]/14 text-[#d70015] dark:bg-[#ff453a]/18 dark:text-[#ff6961]' }
+      : phVal > 7.2
+        ? { label: 'Básico (Alcalino)', badge: 'bg-[#0071e3]/14 text-[#0071e3] dark:bg-[#0a84ff]/18 dark:text-[#64d2ff]' }
+        : { label: 'Neutro', badge: 'bg-[#34c759]/14 text-[#248a3d] dark:bg-[#30d158]/18 dark:text-[#30d158]' };
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       {/* Focused Tool Selector */}
-      <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-border bg-muted/50 p-1">
+      <div className="grid grid-cols-3 gap-1 rounded-[14px] bg-muted/85 p-1 dark:bg-[#141416]">
         {(
           [
             { id: 'molarity', label: 'Molaridad', tex: 'M=\\frac{n}{V}', icon: Beaker },
@@ -98,9 +140,9 @@ export function SolutionsTab() {
               type="button"
               onClick={() => setTool(item.id)}
               className={cn(
-                'flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-2 text-[11px] font-medium transition-all sm:px-2 sm:text-xs cursor-pointer',
+                'flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-[10px] px-1.5 py-2 text-[11px] font-medium transition-all sm:px-2 sm:text-xs cursor-pointer',
                 active
-                  ? 'bg-card text-foreground shadow-2xs ring-1 ring-border'
+                  ? 'bg-card text-foreground shadow-[var(--apple-shadow-card)] dark:bg-[#3a3a3c]'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
@@ -125,57 +167,59 @@ export function SolutionsTab() {
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="space-y-1.5">
-                <label className="text-xs text-muted-foreground">
-                  <KatexMath tex="M\;(\text{mol/L})" />
-                </label>
-                <Input
-                  type="text"
-                  value={molM}
-                  onChange={(e) => setMolM(e.target.value)}
-                  placeholder="?"
-                  className="h-11 font-mono"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs text-muted-foreground">
-                  <KatexMath tex="n\;(\text{mol})" />
-                </label>
-                <Input
-                  type="text"
-                  value={molN}
-                  onChange={(e) => setMolN(e.target.value)}
-                  placeholder="?"
-                  className="h-11 font-mono"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs text-muted-foreground">
-                  <KatexMath tex="V\;(\text{L})" />
-                </label>
-                <Input
-                  type="text"
-                  value={molV}
-                  onChange={(e) => setMolV(e.target.value)}
-                  placeholder="?"
-                  className="h-11 font-mono"
-                />
-              </div>
+              {(
+                [
+                  { id: 'M', tex: 'M\\;(\\text{mol/L})', val: molM, set: setMolM },
+                  { id: 'n', tex: 'n\\;(\\text{mol})', val: molN, set: setMolN },
+                  { id: 'V', tex: 'V\\;(\\text{L})', val: molV, set: setMolV },
+                ] as const
+              ).map((f) => {
+                const isTarget = molTarget === f.id;
+                return (
+                  <div key={f.id} className="space-y-1.5">
+                    <label className="flex items-center justify-between gap-1 text-xs text-muted-foreground">
+                      <KatexMath tex={f.tex} />
+                      {isTarget && (
+                        <span className="rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                          Incógnita
+                        </span>
+                      )}
+                    </label>
+                    <Input
+                      type="text"
+                      inputMode="decimal"
+                      value={f.val}
+                      onFocus={() => setActiveMolField(f.id)}
+                      onChange={(e) => f.set(e.target.value)}
+                      placeholder={isTarget ? 'Se despeja' : '?'}
+                      className={cn(
+                        'h-11 font-mono',
+                        isTarget && 'border-dashed border-primary/60 bg-primary/[0.05]'
+                      )}
+                    />
+                  </div>
+                );
+              })}
             </div>
 
             <ScientificMiniBar
-              label="Símbolos rápidos (en n)"
+              label={`Símbolos rápidos (en ${activeMolField})`}
               keys={SCIENTIFIC_NUM_KEYS.slice(0, 6)}
-              onInsert={(snippet) => setMolN((prev) => prev + snippet)}
+              onInsert={insertIntoActiveMolarity}
             />
 
-            <div className="rounded-[14px] border border-border bg-muted/55 p-4 text-center text-foreground">
-              {molarityTex ? (
-                <KatexMath tex={molarityTex} display className="text-lg font-semibold" />
-              ) : (
-                <span className="text-xs text-muted-foreground">
-                  Deja exactamente 1 campo vacío para despejarlo.
-                </span>
+            <div className="flex items-center justify-between gap-3 rounded-[14px] border border-border bg-muted/55 p-4 text-foreground">
+              <div className="min-w-0 flex-1 overflow-x-auto text-center">
+                {molarityResult ? (
+                  <KatexMath tex={molarityResult.tex} display className="text-lg font-semibold" />
+                ) : (
+                  <span className="text-xs text-muted-foreground">
+                    Deja exactamente 1 campo vacío para despejarlo.
+                  </span>
+                )}
+              </div>
+              {molarityResult && (
+                <CopyButton text={molarityResult.copy} compact label="Copiar molaridad" />
               )}
             </div>
           </CardContent>
@@ -191,63 +235,53 @@ export function SolutionsTab() {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <label className="text-xs text-muted-foreground">
-                  <KatexMath tex="C_1\;(\text{M})" />
-                </label>
-                <Input
-                  type="text"
-                  value={c1}
-                  onChange={(e) => setC1(e.target.value)}
-                  placeholder="?"
-                  className="h-11 font-mono"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs text-muted-foreground">
-                  <KatexMath tex="V_1\;(\text{mL})" />
-                </label>
-                <Input
-                  type="text"
-                  value={v1}
-                  onChange={(e) => setV1(e.target.value)}
-                  placeholder="?"
-                  className="h-11 font-mono"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs text-muted-foreground">
-                  <KatexMath tex="C_2\;(\text{M})" />
-                </label>
-                <Input
-                  type="text"
-                  value={c2}
-                  onChange={(e) => setC2(e.target.value)}
-                  placeholder="?"
-                  className="h-11 font-mono"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs text-muted-foreground">
-                  <KatexMath tex="V_2\;(\text{mL})" />
-                </label>
-                <Input
-                  type="text"
-                  value={v2}
-                  onChange={(e) => setV2(e.target.value)}
-                  placeholder="Vacío para calcular"
-                  className="h-11 font-mono"
-                />
-              </div>
+              {(
+                [
+                  { id: 'C1', tex: 'C_1\\;(\\text{M})', val: c1, set: setC1 },
+                  { id: 'V1', tex: 'V_1\\;(\\text{mL})', val: v1, set: setV1 },
+                  { id: 'C2', tex: 'C_2\\;(\\text{M})', val: c2, set: setC2 },
+                  { id: 'V2', tex: 'V_2\\;(\\text{mL})', val: v2, set: setV2 },
+                ] as const
+              ).map((f) => {
+                const isTarget = dilTarget === f.id;
+                return (
+                  <div key={f.id} className="space-y-1.5">
+                    <label className="flex items-center justify-between gap-1 text-xs text-muted-foreground">
+                      <KatexMath tex={f.tex} />
+                      {isTarget && (
+                        <span className="rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                          Incógnita
+                        </span>
+                      )}
+                    </label>
+                    <Input
+                      type="text"
+                      inputMode="decimal"
+                      value={f.val}
+                      onChange={(e) => f.set(e.target.value)}
+                      placeholder={isTarget ? 'Se despeja' : '?'}
+                      className={cn(
+                        'h-11 font-mono',
+                        isTarget && 'border-dashed border-primary/60 bg-primary/[0.05]'
+                      )}
+                    />
+                  </div>
+                );
+              })}
             </div>
 
-            <div className="rounded-[14px] border border-border bg-muted/55 p-4 text-center text-foreground">
-              {dilutionTex ? (
-                <KatexMath tex={dilutionTex} display className="text-lg font-semibold" />
-              ) : (
-                <span className="text-xs text-muted-foreground">
-                  Deja 1 variable vacía para despejarla automáticamente.
-                </span>
+            <div className="flex items-center justify-between gap-3 rounded-[14px] border border-border bg-muted/55 p-4 text-foreground">
+              <div className="min-w-0 flex-1 overflow-x-auto text-center">
+                {dilutionResult ? (
+                  <KatexMath tex={dilutionResult.tex} display className="text-lg font-semibold" />
+                ) : (
+                  <span className="text-xs text-muted-foreground">
+                    Deja 1 variable vacía para despejarla automáticamente.
+                  </span>
+                )}
+              </div>
+              {dilutionResult && (
+                <CopyButton text={dilutionResult.copy} compact label="Copiar resultado de dilución" />
               )}
             </div>
           </CardContent>
@@ -263,8 +297,13 @@ export function SolutionsTab() {
                 <span className="font-semibold text-foreground">
                   <KatexMath tex={`\\text{pH} = ${phVal.toFixed(1)}`} />
                 </span>
-                <span className="rounded-full bg-accent px-3 py-0.5 text-xs font-semibold text-accent-foreground">
-                  {phLabel}
+                <span
+                  className={cn(
+                    'rounded-full px-3 py-0.5 text-xs font-semibold',
+                    phState.badge
+                  )}
+                >
+                  {phState.label}
                 </span>
               </div>
 
@@ -272,7 +311,7 @@ export function SolutionsTab() {
                 className="h-3 w-full rounded-full"
                 style={{
                   background:
-                    'linear-gradient(90deg, #ef4444 0%, #f97316 20%, #eab308 38%, #22c55e 50%, #06b6d4 65%, #3b82f6 82%, #7c3aed 100%)',
+                    'linear-gradient(90deg, #ff3b30 0%, #ff9500 20%, #ffcc00 38%, #34c759 50%, #32ade6 65%, #007aff 82%, #5856d6 100%)',
                 }}
               />
 
@@ -289,28 +328,28 @@ export function SolutionsTab() {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl border border-border bg-muted/30 p-3 text-center">
+              <div className="rounded-[12px] border border-border bg-muted/40 p-3 text-center">
                 <div className="mb-1 text-[11px] font-semibold uppercase text-muted-foreground">
                   pOH
                 </div>
-                <KatexMath tex={`\\text{pOH} = ${poh.toFixed(1)}`} className="text-base font-semibold text-primary" />
+                <KatexMath tex={`\\text{pOH} = ${poh.toFixed(1)}`} className="text-base font-semibold text-foreground" />
               </div>
-              <div className="rounded-xl border border-border bg-muted/30 p-3 text-center">
+              <div className="rounded-[12px] border border-border bg-muted/40 p-3 text-center">
                 <div className="mb-1 text-[11px] font-semibold uppercase text-muted-foreground">
                   Concentración H⁺
                 </div>
                 <KatexMath
-                  tex={`[\\text{H}^+] = ${formatResultNumber(hConc, 2, true)}\\,\\text{M}`}
-                  className="text-xs font-semibold text-foreground"
+                  tex={`[\\text{H}^+] = ${hConc.toExponential(1).replace('e', ' \\times 10^{')}}`}
+                  className="text-sm font-semibold text-foreground"
                 />
               </div>
-              <div className="col-span-2 rounded-xl border border-border bg-muted/30 p-3 text-center">
+              <div className="col-span-2 rounded-[12px] border border-border bg-muted/40 p-3 text-center">
                 <div className="mb-1 text-[11px] font-semibold uppercase text-muted-foreground">
                   Concentración OH⁻
                 </div>
                 <KatexMath
-                  tex={`[\\text{OH}^-] = ${formatResultNumber(ohConc, 2, true)}\\,\\text{M}`}
-                  className="text-xs font-semibold text-foreground"
+                  tex={`[\\text{OH}^-] = ${ohConc.toExponential(1).replace('e', ' \\times 10^{')}}`}
+                  className="text-sm font-semibold text-foreground"
                 />
               </div>
             </div>

@@ -6,6 +6,7 @@ import { formatResultNumber, parseNumericOrMath } from '@/lib/mathFormat';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { CopyButton } from '@/components/ui/copy-button';
 import { KatexMath } from '@/components/ui/katex-math';
 import {
   ScientificMiniBar,
@@ -215,7 +216,7 @@ export function MatricesTab() {
                 widthClass="w-56"
                 triggerLabel="Seleccionar operación matricial"
                 trigger={
-                  <span className="inline-flex h-9 items-center gap-2 rounded-xl border border-primary/35 bg-accent/50 px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent cursor-pointer">
+                  <span className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-border bg-card px-3 text-xs font-semibold text-foreground shadow-[var(--apple-shadow-card)] transition-colors hover:bg-muted/70 cursor-pointer">
                     <KatexMath tex={activeOp.tex} className="text-primary" />
                     <span>{activeOp.label}</span>
                     <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
@@ -242,12 +243,24 @@ export function MatricesTab() {
             </div>
           </div>
 
-          {/* Primary Matrix Typing Grids */}
+          {/* Primary Matrix Typing Grids (Common Region + active focus highlight) */}
           <div className={cn('grid gap-4', activeOp.needsB ? 'md:grid-cols-2' : 'mx-auto max-w-sm')}>
-            <div className="space-y-2 rounded-2xl border border-border bg-muted/25 p-4">
+            <div
+              className={cn(
+                'space-y-2 rounded-[14px] border bg-muted/30 p-4 transition-colors',
+                focusedCell.mat === 'A'
+                  ? 'border-primary/70'
+                  : 'border-border'
+              )}
+            >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-foreground">
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                   Matriz <KatexMath tex="A" />
+                  {focusedCell.mat === 'A' && (
+                    <span className="rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                      Activa
+                    </span>
+                  )}
                 </span>
                 <span className="font-mono text-[11px] text-muted-foreground">
                   {size}×{size}
@@ -262,6 +275,7 @@ export function MatricesTab() {
                     <Input
                       key={`a-${r}-${c}`}
                       type="text"
+                      inputMode="decimal"
                       value={val}
                       onFocus={() => setFocusedCell({ mat: 'A', r, c })}
                       onChange={(e) => updateCell(setMatA, r, c, e.target.value)}
@@ -274,10 +288,22 @@ export function MatricesTab() {
             </div>
 
             {activeOp.needsB && (
-              <div className="space-y-2 rounded-2xl border border-border bg-muted/25 p-4">
+              <div
+                className={cn(
+                  'space-y-2 rounded-[14px] border bg-muted/30 p-4 transition-colors',
+                  focusedCell.mat === 'B'
+                    ? 'border-primary/70'
+                    : 'border-border'
+                )}
+              >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-foreground">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                     Matriz <KatexMath tex="B" />
+                    {focusedCell.mat === 'B' && (
+                      <span className="rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                        Activa
+                      </span>
+                    )}
                   </span>
                   <span className="font-mono text-[11px] text-muted-foreground">
                     {size}×{size}
@@ -292,6 +318,7 @@ export function MatricesTab() {
                       <Input
                         key={`b-${r}-${c}`}
                         type="text"
+                        inputMode="decimal"
                         value={val}
                         onFocus={() => setFocusedCell({ mat: 'B', r, c })}
                         onChange={(e) => updateCell(setMatB, r, c, e.target.value)}
@@ -315,7 +342,7 @@ export function MatricesTab() {
       </Card>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300">
+        <div className="flex items-start gap-2.5 rounded-[14px] border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -324,7 +351,17 @@ export function MatricesTab() {
       {!error && resultTex && (
         <div className="space-y-3">
           <Card>
-            <CardContent className="p-5">
+            <CardContent className="space-y-2.5 p-5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Resultado · {activeOp.label}
+                </span>
+                <CopyButton
+                  text={resultTex}
+                  compact
+                  label="Copiar resultado matricial"
+                />
+              </div>
               <div className="overflow-x-auto rounded-[12px] border border-border bg-muted/50 p-4 text-center">
                 <KatexMath tex={resultTex} display className="text-lg text-foreground" />
               </div>

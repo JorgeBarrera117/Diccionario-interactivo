@@ -22,6 +22,10 @@ import {
   GraduationCap,
   Eye,
   Trash2,
+  Check,
+  RotateCcw,
+  Trophy,
+  Clock,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppStore } from '@/store/useAppStore';
@@ -76,12 +80,12 @@ const QUICK_SAMPLES: Record<LanguageCode, string[]> = {
 };
 
 const PLACEHOLDERS: Record<LanguageCode, string> = {
-  en: 'Search for a word in English...',
+  en: 'Escribe una palabra en inglés...',
   es: 'Escribe una palabra en español...',
-  fr: 'Rechercher un mot en français...',
-  de: 'Ein Wort auf Deutsch suchen...',
-  it: 'Cerca una parola in italiano...',
-  pt: 'Pesquise uma palavra em português...',
+  fr: 'Escribe una palabra en francés...',
+  de: 'Escribe una palabra en alemán...',
+  it: 'Escribe una palabra en italiano...',
+  pt: 'Escribe una palabra en portugués...',
 };
 
 export function DictionaryView() {
@@ -89,8 +93,10 @@ export function DictionaryView() {
   const setLanguage = useAppStore((s) => s.setLanguage);
   const showWordOfDay = useAppStore((s) => s.settings.showWordOfDay);
   const speechRate = useAppStore((s) => s.settings.speechRate);
+  const experienceLevel = useAppStore((s) => s.settings.experienceLevel);
   const favorites = useAppStore((s) => s.favorites);
   const favoriteLangs = useAppStore((s) => s.favoriteLangs);
+  const history = useAppStore((s) => s.history);
   const toggleFavorite = useAppStore((s) => s.toggleFavorite);
   const removeFavorite = useAppStore((s) => s.removeFavorite);
   const addHistory = useAppStore((s) => s.addHistory);
@@ -116,10 +122,15 @@ export function DictionaryView() {
   // Dictionary Favorites & Study Flashcards dedicated workspace state
   const [favOpen, setFavOpen] = useState(false);
   const [favFilter, setFavFilter] = useState('');
+  const [favSort, setFavSort] = useState<'recent' | 'alpha'>('recent');
   const [studyMode, setStudyMode] = useState(false);
+  const [studyDeck, setStudyDeck] = useState<string[]>([]);
   const [cardIdx, setCardIdx] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [cardDef, setCardDef] = useState('');
+  const [knownWords, setKnownWords] = useState<string[]>([]);
+  const [reviewWords, setReviewWords] = useState<string[]>([]);
+  const [studyDone, setStudyDone] = useState(false);
 
   // Dedicated saved-word reader inside Favorites (separate from Dictionary search)
   const [selectedFavWord, setSelectedFavWord] = useState<string | null>(null);
@@ -173,10 +184,10 @@ export function DictionaryView() {
     [language, favoriteLangs]
   );
 
-  const sortedFavorites = useMemo(
-    () => [...favorites].sort((a, b) => a.localeCompare(b)),
-    [favorites]
-  );
+  const sortedFavorites = useMemo(() => {
+    if (favSort === 'recent') return [...favorites].reverse();
+    return [...favorites].sort((a, b) => a.localeCompare(b));
+  }, [favorites, favSort]);
 
   const filteredFavorites = useMemo(
     () =>
@@ -186,10 +197,37 @@ export function DictionaryView() {
     [sortedFavorites, favFilter]
   );
 
-  const safeCardIdx = favorites.length > 0 ? cardIdx % favorites.length : 0;
-  const activeFlashWord = favorites[safeCardIdx] ?? '';
+  const activeDeck = studyDeck.length > 0 ? studyDeck : sortedFavorites;
+  const safeCardIdx = activeDeck.length > 0 ? Math.min(cardIdx, activeDeck.length - 1) : 0;
+  const activeFlashWord = activeDeck[safeCardIdx] ?? '';
   const activeFlashLang =
     favoriteLangs[activeFlashWord.toLowerCase()] ?? language;
+
+  const startStudySession = (deck: string[]) => {
+    setStudyDeck(deck);
+    setCardIdx(0);
+    setRevealed(false);
+    setKnownWords([]);
+    setReviewWords([]);
+    setStudyDone(false);
+    setStudyMode(true);
+  };
+
+  const recordFlashcardOutcome = (known: boolean) => {
+    if (!activeFlashWord) return;
+    if (known) {
+      setKnownWords((prev) => (prev.includes(activeFlashWord) ? prev : [...prev, activeFlashWord]));
+    } else {
+      setReviewWords((prev) => (prev.includes(activeFlashWord) ? prev : [...prev, activeFlashWord]));
+    }
+    if (safeCardIdx + 1 >= activeDeck.length) {
+      setStudyDone(true);
+      setRevealed(false);
+    } else {
+      setCardIdx(safeCardIdx + 1);
+      setRevealed(false);
+    }
+  };
 
   useEffect(() => {
     if (!favOpen || !studyMode || !activeFlashWord || !revealed) return;
@@ -417,7 +455,7 @@ export function DictionaryView() {
               variant="ghost"
               size="sm"
               onClick={() => handlePronounce(wordEntry, entryLang)}
-              className="h-8 gap-1.5 px-2.5 text-xs"
+              className="h-9 gap-1.5 px-2.5 text-xs"
             >
               <Volume2 className="h-3.5 w-3.5 text-primary" />
               Escuchar
@@ -468,14 +506,6 @@ export function DictionaryView() {
                     close();
                     void navigator.clipboard.writeText(wordEntry.word);
                     toast.success('Palabra copiada');
-                  }}
-                />
-                <ActionMenuItem
-                  icon={<Heart className="h-3.5 w-3.5" />}
-                  label={isFav(wordEntry.word) ? 'Quitar de favoritos' : 'Guardar en favoritos'}
-                  onClick={() => {
-                    close();
-                    handleToggleFav(wordEntry.word, entryLang);
                   }}
                 />
               </div>
@@ -534,6 +564,8 @@ export function DictionaryView() {
 
               {hasRelated && (
                 <DisclosureAccordion
+                  key={`${experienceLevel}-${wordEntry.word}-${mIdx}`}
+                  defaultOpen={experienceLevel === 'student' && mIdx === 0}
                   title="Sinónimos y Antónimos"
                   badge={
                     <Badge variant="secondary" className="text-[10px]">
@@ -698,10 +730,14 @@ export function DictionaryView() {
               <Button
                 variant={studyMode ? 'default' : 'outline'}
                 size="sm"
-                className="h-9 gap-1.5 rounded-xl text-xs"
+                className="h-9 gap-1.5 text-xs"
                 onClick={() => {
-                  setStudyMode((s) => !s);
-                  setRevealed(false);
+                  if (studyMode) {
+                    setStudyMode(false);
+                    setStudyDone(false);
+                  } else {
+                    startStudySession(sortedFavorites);
+                  }
                 }}
               >
                 <GraduationCap className="h-4 w-4" />
@@ -765,90 +801,201 @@ export function DictionaryView() {
             </CardContent>
           </Card>
         ) : studyMode ? (
-          <Card className="mx-auto max-w-2xl border-primary/25">
-            <CardContent className="space-y-6 p-6 text-center sm:p-10">
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span className="flex items-center gap-2">
-                  <span>
-                    Tarjeta {safeCardIdx + 1} de {favorites.length}
-                  </span>
-                  <Badge variant="secondary" className="font-mono text-[10px] uppercase">
-                    {activeFlashLang}
-                  </Badge>
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => speakText(activeFlashWord, activeFlashLang, speechRate)}
-                >
-                  <Volume2 className="h-3.5 w-3.5 text-primary" />
-                  Escuchar
-                </Button>
-              </div>
-
-              <div className="py-6">
-                <div className="font-serif text-4xl font-semibold text-foreground sm:text-5xl">
-                  {activeFlashWord}
+          studyDone ? (
+            /* Peak-End Session Completion Summary */
+            <Card className="mx-auto max-w-2xl">
+              <CardContent className="space-y-6 p-6 text-center sm:p-10">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#34c759]/15 text-[#248a3d] dark:bg-[#30d158]/15 dark:text-[#30d158]">
+                  <Trophy className="h-7 w-7" />
                 </div>
-                {revealed ? (
-                  <p className="mx-auto mt-6 max-w-lg rounded-2xl border border-border bg-muted/40 p-5 text-sm leading-relaxed text-foreground sm:text-base">
-                    {cardDef}
+                <div className="space-y-1.5">
+                  <h3 className="text-xl font-semibold tracking-tight text-foreground">
+                    ¡Sesión completada!
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    Repasaste {activeDeck.length}{' '}
+                    {activeDeck.length === 1 ? 'palabra' : 'palabras'} ·{' '}
+                    <strong className="font-semibold text-foreground">
+                      {Math.round((knownWords.length / Math.max(1, activeDeck.length)) * 100)}% dominadas
+                    </strong>
                   </p>
+                </div>
+
+                <div className="mx-auto grid max-w-sm grid-cols-2 gap-3">
+                  <div className="rounded-[12px] border border-border bg-muted/45 p-3">
+                    <div className="font-mono text-2xl font-bold text-[#248a3d] dark:text-[#30d158]">
+                      {knownWords.length}
+                    </div>
+                    <div className="text-xs text-muted-foreground">Dominadas</div>
+                  </div>
+                  <div className="rounded-[12px] border border-border bg-muted/45 p-3">
+                    <div className="font-mono text-2xl font-bold text-[#c95f00] dark:text-[#ff9f0a]">
+                      {reviewWords.length}
+                    </div>
+                    <div className="text-xs text-muted-foreground">Por repasar</div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  {reviewWords.length > 0 && (
+                    <Button onClick={() => startStudySession(reviewWords)}>
+                      <RotateCcw className="h-4 w-4" />
+                      Repasar {reviewWords.length} pendientes
+                    </Button>
+                  )}
+                  <Button
+                    variant={reviewWords.length > 0 ? 'outline' : 'default'}
+                    onClick={() => startStudySession(sortedFavorites)}
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    Practicar todo de nuevo
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setStudyMode(false);
+                      setStudyDone(false);
+                    }}
+                  >
+                    Volver a la lista
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card className="mx-auto max-w-2xl">
+              <CardContent className="space-y-6 p-6 text-center sm:p-10">
+                {/* Progress Strip (Peak-End visibility) */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <span className="flex items-center gap-2">
+                      <span className="font-medium text-foreground">
+                        Tarjeta {safeCardIdx + 1} de {activeDeck.length}
+                      </span>
+                      <Badge variant="secondary" className="font-mono text-[10px] uppercase">
+                        {activeFlashLang}
+                      </Badge>
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => speakText(activeFlashWord, activeFlashLang, speechRate)}
+                    >
+                      <Volume2 className="h-3.5 w-3.5 text-primary" />
+                      Escuchar
+                    </Button>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full rounded-full bg-primary transition-all duration-300"
+                      style={{
+                        width: `${Math.round(((safeCardIdx + (revealed ? 0.5 : 0)) / Math.max(1, activeDeck.length)) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="py-5">
+                  <div className="font-serif text-4xl font-semibold text-foreground sm:text-5xl">
+                    {activeFlashWord}
+                  </div>
+                  {revealed ? (
+                    <p className="mx-auto mt-6 max-w-lg rounded-[14px] border border-border bg-muted/45 p-5 text-sm leading-relaxed text-foreground sm:text-base">
+                      {cardDef}
+                    </p>
+                  ) : (
+                    <p className="mt-4 text-xs text-muted-foreground">
+                      Intenta recordar su significado antes de revelar la definición.
+                    </p>
+                  )}
+                </div>
+
+                {!revealed ? (
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <Button
+                      variant="outline"
+                      disabled={safeCardIdx === 0}
+                      onClick={() => {
+                        setCardIdx((i) => Math.max(0, i - 1));
+                        setRevealed(false);
+                      }}
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                      Anterior
+                    </Button>
+                    <Button onClick={() => setRevealed(true)}>
+                      <Eye className="h-4 w-4" />
+                      Revelar definición
+                    </Button>
+                  </div>
                 ) : (
-                  <p className="mt-4 text-xs text-muted-foreground">
-                    Intenta recordar su significado antes de revelar la definición.
-                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => recordFlashcardOutcome(false)}
+                    >
+                      <RotateCcw className="h-4 w-4 text-[#c95f00] dark:text-[#ff9f0a]" />
+                      Repasar luego
+                    </Button>
+                    <Button onClick={() => recordFlashcardOutcome(true)}>
+                      <Check className="h-4 w-4" />
+                      ¡La sabía!
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )
+        ) : (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="relative min-w-0 flex-1 max-w-md">
+                <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={favFilter}
+                  onChange={(e) => setFavFilter(e.target.value)}
+                  placeholder="Filtrar palabras guardadas..."
+                  className="h-10 pl-10 pr-9"
+                />
+                {favFilter && (
+                  <button
+                    type="button"
+                    onClick={() => setFavFilter('')}
+                    aria-label="Limpiar filtro"
+                    className="absolute top-1/2 right-3 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setCardIdx((i) => (i - 1 + favorites.length) % favorites.length);
-                    setRevealed(false);
-                  }}
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  Anterior
-                </Button>
-                <Button onClick={() => setRevealed((r) => !r)}>
-                  <Eye className="h-4 w-4" />
-                  {revealed ? 'Ocultar' : 'Revelar definición'}
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setCardIdx((i) => (i + 1) % favorites.length);
-                    setRevealed(false);
-                  }}
-                >
-                  Siguiente
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="space-y-4">
-            <div className="relative max-w-md">
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={favFilter}
-                onChange={(e) => setFavFilter(e.target.value)}
-                placeholder="Filtrar palabras guardadas..."
-                className="h-11 pl-10 pr-9"
-              />
-              {favFilter && (
+              {/* Serial Position / Recency Segmented Sort */}
+              <div className="inline-flex rounded-[10px] bg-muted/85 p-0.5 text-xs dark:bg-[#141416]">
                 <button
                   type="button"
-                  onClick={() => setFavFilter('')}
-                  aria-label="Limpiar filtro"
-                  className="absolute top-1/2 right-3 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                  onClick={() => setFavSort('recent')}
+                  className={cn(
+                    'rounded-[8px] px-3 py-1.5 font-medium transition-colors cursor-pointer',
+                    favSort === 'recent'
+                      ? 'bg-card text-foreground shadow-[var(--apple-shadow-card)] dark:bg-[#3a3a3c]'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
                 >
-                  <X className="h-4 w-4" />
+                  Recientes
                 </button>
-              )}
+                <button
+                  type="button"
+                  onClick={() => setFavSort('alpha')}
+                  className={cn(
+                    'rounded-[8px] px-3 py-1.5 font-medium transition-colors cursor-pointer',
+                    favSort === 'alpha'
+                      ? 'bg-card text-foreground shadow-[var(--apple-shadow-card)] dark:bg-[#3a3a3c]'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  A–Z
+                </button>
+              </div>
             </div>
 
             {filteredFavorites.length === 0 ? (
@@ -864,7 +1011,7 @@ export function DictionaryView() {
                   return (
                     <Card
                       key={word}
-                      className="group transition-colors hover:border-primary/40"
+                      className="group transition-colors hover:border-foreground/20"
                     >
                       <CardContent className="flex items-center justify-between gap-2 p-4">
                         <button
@@ -957,7 +1104,7 @@ export function DictionaryView() {
             className="w-full sm:w-42 shrink-0"
             triggerLabel="Idioma del diccionario"
             trigger={
-              <span className="flex h-11 w-full items-center justify-between gap-2 rounded-2xl border border-border bg-card px-3.5 text-sm font-medium text-foreground shadow-2xs transition-colors hover:border-primary/40 sm:h-14">
+              <span className="flex h-11 w-full items-center justify-between gap-2 rounded-[14px] border border-border bg-card px-3.5 text-sm font-medium text-foreground shadow-[var(--apple-shadow-card)] transition-colors hover:bg-muted/70 sm:h-14">
                 <span className="truncate">
                   <span className="font-mono text-xs font-semibold text-primary">
                     {currentLangObj.short}
@@ -1100,7 +1247,7 @@ export function DictionaryView() {
               widthClass="w-56"
               triggerLabel="Palabras sugeridas"
               trigger={
-                <span className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground cursor-pointer">
+                <span className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
                   <Lightbulb className="h-3.5 w-3.5 text-primary" />
                   Sugerencias ({currentLangObj.short})
                 </span>
@@ -1132,6 +1279,7 @@ export function DictionaryView() {
             size="sm"
             onClick={() => {
               setStudyMode(false);
+              setStudyDone(false);
               setRevealed(false);
               setSelectedFavWord(null);
               setFavOpen(true);
@@ -1169,7 +1317,7 @@ export function DictionaryView() {
       {!loading && error && (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300"
+          className="flex items-start gap-3 rounded-[14px] border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
@@ -1187,16 +1335,61 @@ export function DictionaryView() {
           (related) => void runSearch(related)
         )}
 
-      {/* Minimal Calm Empty State */}
+      {/* Actionable Empty State (Active User + Pareto + Recognition) */}
       {!loading && !entry && !error && (
-        <div className="py-12 text-center">
-          <Search className="mx-auto mb-2.5 h-6 w-6 text-muted-foreground/50" />
-          <p className="text-sm font-medium text-foreground">
-            Escribe cualquier palabra en {currentLangObj.name}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Usa el micrófono o abre <span className="font-medium text-foreground">Sugerencias</span> arriba para explorar ejemplos.
-          </p>
+        <div className="space-y-5 py-8 text-center">
+          <div>
+            <Search className="mx-auto mb-2 h-6 w-6 text-muted-foreground/50" />
+            <p className="text-sm font-medium text-foreground">
+              Escribe o toca una palabra en {currentLangObj.name}
+            </p>
+          </div>
+
+          {history.length > 0 && (
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <Clock className="h-3 w-3 text-primary" />
+                Recientes
+              </div>
+              <div className="flex flex-wrap justify-center gap-1.5">
+                {history.slice(0, 5).map((item) => (
+                  <button
+                    key={`${item.word}-${item.timestamp}`}
+                    type="button"
+                    onClick={() => {
+                      if (item.lang !== language) setLanguage(item.lang);
+                      void runSearch(item.word, item.lang);
+                    }}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/70 active:scale-[0.98] cursor-pointer"
+                  >
+                    <span>{item.word}</span>
+                    <span className="font-mono text-[10px] uppercase text-muted-foreground">
+                      {item.lang}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <Lightbulb className="h-3 w-3 text-primary" />
+              Probar ahora
+            </div>
+            <div className="flex flex-wrap justify-center gap-1.5">
+              {QUICK_SAMPLES[language].slice(0, 4).map((sample) => (
+                <button
+                  key={sample}
+                  type="button"
+                  onClick={() => void runSearch(sample)}
+                  className="inline-flex h-9 items-center rounded-full border border-border bg-muted/50 px-3.5 text-xs font-medium text-foreground transition-colors hover:bg-muted active:scale-[0.98] cursor-pointer"
+                >
+                  {sample}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 

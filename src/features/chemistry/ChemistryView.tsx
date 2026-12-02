@@ -31,6 +31,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { CopyButton } from '@/components/ui/copy-button';
 import { KatexMath } from '@/components/ui/katex-math';
 import { MathFormulaInput } from '@/components/ui/math-formula-input';
 import {
@@ -79,13 +80,11 @@ export function ChemistryView() {
         ''
       );
 
-  // 2. Ideal Gas PV = nRT
+  // 2. Ideal Gas PV = nRT (live auto-solve + dynamic Incógnita)
   const [gasP, setGasP] = useState('');
   const [gasV, setGasV] = useState('22.4');
   const [gasN, setGasN] = useState('1');
   const [gasT, setGasT] = useState('273.15');
-  const [gasSolution, setGasSolution] = useState<GasSolution | null>(null);
-  const [gasError, setGasError] = useState<string | null>(null);
 
   const analysis = useMemo(() => {
     const trimmed = latexToChemText(formulaLatex);
@@ -158,7 +157,19 @@ export function ChemistryView() {
     return null;
   }, [molarMassInput, gramsInput, molesInput, decimalPlaces, scientificNotation]);
 
-  const solveIdealGas = () => {
+  const gasTarget = useMemo(() => {
+    const empty: Array<'P' | 'V' | 'n' | 'T'> = [];
+    if (!gasP.trim()) empty.push('P');
+    if (!gasV.trim()) empty.push('V');
+    if (!gasN.trim()) empty.push('n');
+    if (!gasT.trim()) empty.push('T');
+    return empty.length === 1 ? empty[0] : null;
+  }, [gasP, gasV, gasN, gasT]);
+
+  const gasComputed = useMemo((): {
+    solution: (GasSolution & { copy: string }) | null;
+    error: string | null;
+  } => {
     const parseOpt = (raw: string) => {
       if (!raw.trim()) return null;
       const n = parseNumericOrMath(raw);
@@ -171,55 +182,70 @@ export function ChemistryView() {
       T: parseOpt(gasT),
     };
     if (Object.values(fields).some((v) => v !== null && Number.isNaN(v))) {
-      setGasError('Revisa que los valores ingresados sean numéricos válidos.');
-      setGasSolution(null);
-      return;
+      return { solution: null, error: 'Revisa que los valores ingresados sean numéricos válidos.' };
     }
     const empty = Object.entries(fields).filter(([, v]) => v === null);
     if (empty.length !== 1) {
-      setGasError('Deja exactamente un campo vacío para despejarlo.');
-      setGasSolution(null);
-      return;
+      return { solution: null, error: null };
     }
 
     const key = empty[0][0];
-    setGasError(null);
-
     if (key === 'P') {
+      if (!fields.V) return { solution: null, error: 'El volumen V debe ser distinto de 0.' };
       const val = (fields.n! * R_GAS * fields.T!) / fields.V!;
       const fVal = formatResultNumber(val, decimalPlaces, scientificNotation);
-      setGasSolution({
-        formulaTex: 'P = \\frac{n \\cdot R \\cdot T}{V}',
-        substitutionTex: `P = \\frac{${fields.n} \\cdot 0.08206 \\cdot ${fields.T}}{${fields.V}}`,
-        resultTex: `P = ${fVal}\\,\\text{atm}`,
-      });
-    } else if (key === 'V') {
+      return {
+        error: null,
+        solution: {
+          formulaTex: 'P = \\frac{n \\cdot R \\cdot T}{V}',
+          substitutionTex: `P = \\frac{${fields.n} \\cdot 0.08206 \\cdot ${fields.T}}{${fields.V}}`,
+          resultTex: `P = ${fVal}\\,\\text{atm}`,
+          copy: `${fVal} atm`,
+        },
+      };
+    }
+    if (key === 'V') {
+      if (!fields.P) return { solution: null, error: 'La presión P debe ser distinta de 0.' };
       const val = (fields.n! * R_GAS * fields.T!) / fields.P!;
       const fVal = formatResultNumber(val, decimalPlaces, scientificNotation);
-      setGasSolution({
-        formulaTex: 'V = \\frac{n \\cdot R \\cdot T}{P}',
-        substitutionTex: `V = \\frac{${fields.n} \\cdot 0.08206 \\cdot ${fields.T}}{${fields.P}}`,
-        resultTex: `V = ${fVal}\\,\\text{L}`,
-      });
-    } else if (key === 'n') {
+      return {
+        error: null,
+        solution: {
+          formulaTex: 'V = \\frac{n \\cdot R \\cdot T}{P}',
+          substitutionTex: `V = \\frac{${fields.n} \\cdot 0.08206 \\cdot ${fields.T}}{${fields.P}}`,
+          resultTex: `V = ${fVal}\\,\\text{L}`,
+          copy: `${fVal} L`,
+        },
+      };
+    }
+    if (key === 'n') {
+      if (!fields.T) return { solution: null, error: 'La temperatura T debe ser distinta de 0 K.' };
       const val = (fields.P! * fields.V!) / (R_GAS * fields.T!);
       const fVal = formatResultNumber(val, decimalPlaces, scientificNotation);
-      setGasSolution({
-        formulaTex: 'n = \\frac{P \\cdot V}{R \\cdot T}',
-        substitutionTex: `n = \\frac{${fields.P} \\cdot ${fields.V}}{0.08206 \\cdot ${fields.T}}`,
-        resultTex: `n = ${fVal}\\,\\text{mol}`,
-      });
-    } else {
-      const val = (fields.P! * fields.V!) / (fields.n! * R_GAS);
-      const fVal = formatResultNumber(val, decimalPlaces, scientificNotation);
-      const cVal = formatResultNumber(val - 273.15, 2, false);
-      setGasSolution({
+      return {
+        error: null,
+        solution: {
+          formulaTex: 'n = \\frac{P \\cdot V}{R \\cdot T}',
+          substitutionTex: `n = \\frac{${fields.P} \\cdot ${fields.V}}{0.08206 \\cdot ${fields.T}}`,
+          resultTex: `n = ${fVal}\\,\\text{mol}`,
+          copy: `${fVal} mol`,
+        },
+      };
+    }
+    if (!fields.n) return { solution: null, error: 'Los moles n deben ser distintos de 0.' };
+    const val = (fields.P! * fields.V!) / (fields.n! * R_GAS);
+    const fVal = formatResultNumber(val, decimalPlaces, scientificNotation);
+    const cVal = formatResultNumber(val - 273.15, 2, false);
+    return {
+      error: null,
+      solution: {
         formulaTex: 'T = \\frac{P \\cdot V}{n \\cdot R}',
         substitutionTex: `T = \\frac{${fields.P} \\cdot ${fields.V}}{${fields.n} \\cdot 0.08206}`,
         resultTex: `T = ${fVal}\\,\\text{K} \\; (${cVal}\\,^\\circ\\text{C})`,
-      });
-    }
-  };
+        copy: `${fVal} K (${cVal} °C)`,
+      },
+    };
+  }, [gasP, gasV, gasN, gasT, decimalPlaces, scientificNotation]);
 
   return (
     <div className="animate-section-in space-y-5">
@@ -281,7 +307,7 @@ export function ChemistryView() {
                     widthClass="w-56"
                     triggerLabel="Compuestos de ejemplo"
                     trigger={
-                      <span className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground cursor-pointer">
+                      <span className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
                         <Lightbulb className="h-3.5 w-3.5 text-primary" />
                         Compuestos
                         <ChevronDown className="h-3 w-3" />
@@ -309,9 +335,9 @@ export function ChemistryView() {
                     variant="outline"
                     size="sm"
                     onClick={() => setPickerOpen(true)}
-                    className="h-8 gap-1.5 rounded-xl border-primary/35 text-xs text-primary hover:bg-accent"
+                    className="h-9 gap-1.5 text-xs text-foreground"
                   >
-                    <Grid3X3 className="h-3.5 w-3.5" />
+                    <Grid3X3 className="h-3.5 w-3.5 text-primary" />
                     Tabla Periódica
                   </Button>
                 </div>
@@ -341,18 +367,25 @@ export function ChemistryView() {
                         className="text-base font-semibold text-foreground sm:text-lg"
                       />
                     </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="w-full shrink-0 sm:w-auto"
-                      onClick={() => {
-                        setMolarMassInput(analysis.totalMass.toFixed(3));
-                        setMolesOpen(true);
-                      }}
-                    >
-                      <ArrowLeftRight className="h-3.5 w-3.5 text-primary" />
-                      Usar en Moles
-                    </Button>
+                    <div className="flex w-full shrink-0 items-center gap-1.5 sm:w-auto">
+                      <CopyButton
+                        text={`${analysis.totalMassTex} g/mol`}
+                        compact
+                        label="Copiar masa molar"
+                      />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="flex-1 sm:flex-none"
+                        onClick={() => {
+                          setMolarMassInput(analysis.totalMass.toFixed(3));
+                          setMolesOpen(true);
+                        }}
+                      >
+                        <ArrowLeftRight className="h-3.5 w-3.5 text-primary" />
+                        Usar en Moles
+                      </Button>
+                    </div>
                   </div>
 
                   <DisclosureAccordion
@@ -472,81 +505,73 @@ export function ChemistryView() {
           >
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                <div className="space-y-1">
-                  <label className="text-[11px] text-muted-foreground">
-                    <KatexMath tex="P\;(\text{atm})" />
-                  </label>
-                  <Input
-                    type="text"
-                    inputMode="decimal"
-                    value={gasP}
-                    onChange={(e) => setGasP(e.target.value)}
-                    placeholder="?"
-                    className="h-10 font-mono"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[11px] text-muted-foreground">
-                    <KatexMath tex="V\;(\text{L})" />
-                  </label>
-                  <Input
-                    type="text"
-                    inputMode="decimal"
-                    value={gasV}
-                    onChange={(e) => setGasV(e.target.value)}
-                    placeholder="Litros"
-                    className="h-10 font-mono"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[11px] text-muted-foreground">
-                    <KatexMath tex="n\;(\text{mol})" />
-                  </label>
-                  <Input
-                    type="text"
-                    inputMode="decimal"
-                    value={gasN}
-                    onChange={(e) => setGasN(e.target.value)}
-                    placeholder="Moles"
-                    className="h-10 font-mono"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[11px] text-muted-foreground">
-                    <KatexMath tex="T\;(\text{K})" />
-                  </label>
-                  <Input
-                    type="text"
-                    inputMode="decimal"
-                    value={gasT}
-                    onChange={(e) => setGasT(e.target.value)}
-                    placeholder="Kelvin"
-                    className="h-10 font-mono"
-                  />
-                </div>
+                {(
+                  [
+                    { id: 'P', tex: 'P\\;(\\text{atm})', val: gasP, set: setGasP, ph: 'atm' },
+                    { id: 'V', tex: 'V\\;(\\text{L})', val: gasV, set: setGasV, ph: 'Litros' },
+                    { id: 'n', tex: 'n\\;(\\text{mol})', val: gasN, set: setGasN, ph: 'Moles' },
+                    { id: 'T', tex: 'T\\;(\\text{K})', val: gasT, set: setGasT, ph: 'Kelvin' },
+                  ] as const
+                ).map((f) => {
+                  const isTarget = gasTarget === f.id;
+                  return (
+                    <div key={f.id} className="space-y-1">
+                      <label className="flex items-center justify-between gap-1 text-[11px] text-muted-foreground">
+                        <KatexMath tex={f.tex} />
+                        {isTarget && (
+                          <span className="rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                            Incógnita
+                          </span>
+                        )}
+                      </label>
+                      <Input
+                        type="text"
+                        inputMode="decimal"
+                        value={f.val}
+                        onChange={(e) => f.set(e.target.value)}
+                        placeholder={isTarget ? 'Se despeja' : f.ph}
+                        className={cn(
+                          'h-10 font-mono',
+                          isTarget && 'border-dashed border-primary/60 bg-primary/[0.05]'
+                        )}
+                      />
+                    </div>
+                  );
+                })}
               </div>
 
-              <Button className="w-full rounded-xl" onClick={solveIdealGas}>
-                Despejar y Resolver
-              </Button>
-
-              {gasError && (
-                <p className="text-xs font-medium text-red-500">{gasError}</p>
+              {gasComputed.error && (
+                <p className="text-xs font-medium text-[#ff3b30] dark:text-[#ff453a]">
+                  {gasComputed.error}
+                </p>
               )}
 
-              {gasSolution && (
-                <div className="space-y-1.5 rounded-[14px] border border-border bg-muted/55 p-4 text-center">
-                  <div className="overflow-x-auto text-xs text-muted-foreground">
-                    <KatexMath
-                      tex={`${gasSolution.formulaTex} \\implies ${gasSolution.substitutionTex}`}
-                      display
+              <div className="rounded-[14px] border border-border bg-muted/55 p-4">
+                {gasComputed.solution ? (
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1 space-y-1.5 text-center">
+                      <div className="overflow-x-auto text-xs text-muted-foreground">
+                        <KatexMath
+                          tex={`${gasComputed.solution.formulaTex} \\implies ${gasComputed.solution.substitutionTex}`}
+                          display
+                        />
+                      </div>
+                      <div className="text-lg font-semibold text-foreground">
+                        <KatexMath tex={gasComputed.solution.resultTex} display />
+                      </div>
+                    </div>
+                    <CopyButton
+                      text={gasComputed.solution.copy}
+                      compact
+                      label="Copiar resultado de gas ideal"
                     />
                   </div>
-                  <div className="text-lg font-semibold text-foreground">
-                    <KatexMath tex={gasSolution.resultTex} display />
-                  </div>
-                </div>
-              )}
+                ) : (
+                  <p className="text-center text-xs text-muted-foreground">
+                    Deja exactamente 1 variable vacía para despejarla en vivo.
+                  </p>
+                )}
+              </div>
             </div>
           </DisclosureAccordion>
         </div>

@@ -8,8 +8,18 @@ import type {
   UserSettings,
 } from '@/types';
 
+const SUPPORTED_LANGS: LanguageCode[] = ['es', 'en', 'fr', 'de', 'it', 'pt'];
+
+function detectInitialLanguage(): LanguageCode {
+  if (typeof navigator !== 'undefined' && navigator.language) {
+    const base = navigator.language.slice(0, 2).toLowerCase() as LanguageCode;
+    if (SUPPORTED_LANGS.includes(base)) return base;
+  }
+  return 'es';
+}
+
 export const DEFAULT_SETTINGS: UserSettings = {
-  themeMode: 'dark',
+  themeMode: 'system',
   accent: 'indigo',
   fontScale: 'normal',
   experienceLevel: 'student',
@@ -17,12 +27,14 @@ export const DEFAULT_SETTINGS: UserSettings = {
   angleUnit: 'rad',
   scientificNotation: false,
   showWordOfDay: true,
-  speechRate: 0.96,
+  speechRate: 1.0,
 };
 
 interface AppState {
   activeSection: AppSection;
   language: LanguageCode;
+  translateSourceLang: LanguageCode;
+  translateTargetLang: LanguageCode;
   theme: 'light' | 'dark';
   settings: UserSettings;
   favorites: string[];
@@ -37,6 +49,7 @@ interface AppState {
 
   setActiveSection: (section: AppSection) => void;
   setLanguage: (lang: LanguageCode) => void;
+  setTranslatePair: (source: LanguageCode, target: LanguageCode) => void;
   setTheme: (theme: 'light' | 'dark') => void;
   toggleTheme: () => void;
   updateSettings: (patch: Partial<UserSettings>) => void;
@@ -51,6 +64,7 @@ interface AppState {
 
   addHistory: (word: string, lang: LanguageCode) => void;
   clearHistory: () => void;
+  restoreHistory: (items: HistoryItem[]) => void;
 
   toggleSavedTranslation: (
     item: Omit<SavedTranslation, 'id' | 'timestamp'>
@@ -74,12 +88,16 @@ function resolveTheme(mode: UserSettings['themeMode']): 'light' | 'dark' {
   return 'dark';
 }
 
+const initialLang = detectInitialLanguage();
+
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
       activeSection: 'dictionary',
-      language: 'en',
-      theme: 'dark',
+      language: initialLang,
+      translateSourceLang: initialLang === 'en' ? 'en' : 'es',
+      translateTargetLang: initialLang === 'en' ? 'es' : 'en',
+      theme: resolveTheme(DEFAULT_SETTINGS.themeMode),
       settings: DEFAULT_SETTINGS,
       favorites: [],
       favoriteLangs: {},
@@ -93,6 +111,8 @@ export const useAppStore = create<AppState>()(
 
       setActiveSection: (section) => set({ activeSection: section, settingsOpen: false }),
       setLanguage: (language) => set({ language }),
+      setTranslatePair: (translateSourceLang, translateTargetLang) =>
+        set({ translateSourceLang, translateTargetLang }),
       setTheme: (theme) =>
         set((s) => ({
           theme,
@@ -171,30 +191,30 @@ export const useAppStore = create<AppState>()(
             (h) => h.word.toLowerCase() !== clean.toLowerCase()
           );
           return {
-            history: [
-              { word: clean, lang, timestamp: Date.now() },
-              ...filtered,
-            ].slice(0, 50),
+            history: [{ word: clean, lang, timestamp: Date.now() }, ...filtered].slice(
+              0,
+              40
+            ),
           };
         });
       },
 
       clearHistory: () => set({ history: [] }),
 
+      restoreHistory: (items) => set({ history: items.slice(0, 40) }),
+
       toggleSavedTranslation: (item) => {
-        const existing = get().savedTranslations.find(
+        const current = get().savedTranslations;
+        const exists = current.find(
           (t) =>
-            t.sourceText.trim().toLowerCase() ===
-              item.sourceText.trim().toLowerCase() &&
+            t.sourceText.trim().toLowerCase() === item.sourceText.trim().toLowerCase() &&
             t.sourceLang === item.sourceLang &&
             t.targetLang === item.targetLang
         );
-        if (existing) {
-          set((s) => ({
-            savedTranslations: s.savedTranslations.filter(
-              (t) => t.id !== existing.id
-            ),
-          }));
+        if (exists) {
+          set({
+            savedTranslations: current.filter((t) => t.id !== exists.id),
+          });
           return false;
         }
         const entry: SavedTranslation = {
@@ -245,6 +265,8 @@ export const useAppStore = create<AppState>()(
       name: 'solverx-storage-v3',
       partialize: (state) => ({
         language: state.language,
+        translateSourceLang: state.translateSourceLang,
+        translateTargetLang: state.translateTargetLang,
         theme: state.theme,
         settings: state.settings,
         favorites: state.favorites,

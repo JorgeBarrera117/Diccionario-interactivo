@@ -14,6 +14,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { CopyButton } from '@/components/ui/copy-button';
 import { KatexMath } from '@/components/ui/katex-math';
 import { MathFormulaInput } from '@/components/ui/math-formula-input';
 import {
@@ -267,7 +268,7 @@ export function BalancerTab() {
                 widthClass="w-72"
                 triggerLabel="Reacciones de ejemplo"
                 trigger={
-                  <span className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground cursor-pointer">
+                  <span className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
                     <Lightbulb className="h-3.5 w-3.5 text-primary" />
                     Ejemplos
                     <ChevronDown className="h-3 w-3" />
@@ -296,9 +297,9 @@ export function BalancerTab() {
                 variant="outline"
                 size="sm"
                 onClick={() => setPickerOpen(true)}
-                className="h-8 gap-1.5 rounded-xl border-primary/35 text-xs text-primary hover:bg-accent"
+                className="h-9 gap-1.5 text-xs text-foreground"
               >
-                <Grid3X3 className="h-3.5 w-3.5" />
+                <Grid3X3 className="h-3.5 w-3.5 text-primary" />
                 Tabla Periódica
               </Button>
             </div>
@@ -316,7 +317,7 @@ export function BalancerTab() {
       </Card>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300">
+        <div className="flex items-start gap-2.5 rounded-[14px] border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -326,9 +327,17 @@ export function BalancerTab() {
         <div className="space-y-3">
           <Card>
             <CardContent className="space-y-3 p-5">
-              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                <CheckCircle2 className="h-4 w-4 text-primary" />
-                Ecuación balanceada
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <CheckCircle2 className="h-4 w-4 text-primary" />
+                  Ecuación balanceada
+                </div>
+                <CopyButton
+                  text={`${result.reactants.map((r) => `${r.coeff > 1 ? r.coeff : ''}${r.formula}`).join(' + ')} -> ${result.products.map((p) => `${p.coeff > 1 ? p.coeff : ''}${p.formula}`).join(' + ')}`}
+                  compact
+                  label="Copiar ecuación balanceada"
+                  toastMessage="Ecuación copiada"
+                />
               </div>
               <div className="overflow-x-auto rounded-[12px] border border-border bg-muted/55 p-4 text-center">
                 <KatexMath tex={balancedTex} display className="text-lg text-foreground sm:text-xl" />

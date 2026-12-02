@@ -5,6 +5,7 @@ import { formatResultNumber } from '@/lib/mathFormat';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { CopyButton } from '@/components/ui/copy-button';
 import { KatexMath } from '@/components/ui/katex-math';
 import { ActionMenu, ActionMenuItem } from '@/components/ui/disclosure';
 import { cn } from '@/lib/utils';
@@ -110,7 +111,7 @@ export function UnitConverterTab() {
     setCatId(nextId);
     setFromId(nextCat.units[0].id);
     setToId(nextCat.units[1]?.id ?? nextCat.units[0].id);
-    setValStr('1');
+    if (!valStr.trim()) setValStr('1');
   };
 
   const fromUnit = category.units.find((u) => u.id === fromId) ?? category.units[0];
@@ -162,7 +163,7 @@ export function UnitConverterTab() {
                 className="w-full"
                 triggerLabel="Unidad de origen"
                 trigger={
-                  <span className="flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 text-sm text-foreground transition-colors hover:border-primary/40">
+                  <span className="flex h-10 w-full items-center justify-between gap-2 rounded-[10px] border border-border bg-card px-3 text-sm text-foreground transition-colors hover:bg-muted/70">
                     <span className="truncate">
                       {fromUnit.label}{' '}
                       <span className="font-mono text-xs text-primary">({fromUnit.id})</span>
@@ -201,7 +202,7 @@ export function UnitConverterTab() {
                 }}
                 aria-label="Intercambiar unidades"
               >
-                <ArrowLeftRight className="h-4 w-4" />
+                <ArrowLeftRight className="h-4 w-4 rotate-90 transition-transform md:rotate-0" />
               </Button>
             </div>
 
@@ -213,7 +214,7 @@ export function UnitConverterTab() {
                 className="w-full"
                 triggerLabel="Unidad de destino"
                 trigger={
-                  <span className="flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 text-sm text-foreground transition-colors hover:border-primary/40">
+                  <span className="flex h-10 w-full items-center justify-between gap-2 rounded-[10px] border border-border bg-card px-3 text-sm text-foreground transition-colors hover:bg-muted/70">
                     <span className="truncate">
                       {toUnit.label}{' '}
                       <span className="font-mono text-xs text-primary">({toUnit.id})</span>
@@ -243,11 +244,18 @@ export function UnitConverterTab() {
           </div>
 
           {valid && (
-            <div className="overflow-x-auto rounded-[14px] border border-border bg-muted/55 p-4 text-center text-foreground">
-              <KatexMath
-                tex={`${num}\\,${fromUnit.tex} = ${formatResultNumber(converted, decimalPlaces, scientificNotation)}\\,${toUnit.tex}`}
-                display
-                className="text-lg font-semibold sm:text-xl"
+            <div className="flex items-center justify-between gap-3 rounded-[14px] border border-border bg-muted/55 p-4 text-foreground">
+              <div className="min-w-0 flex-1 overflow-x-auto text-center">
+                <KatexMath
+                  tex={`${num}\\,${fromUnit.tex} = ${formatResultNumber(converted, decimalPlaces, scientificNotation)}\\,${toUnit.tex}`}
+                  display
+                  className="text-lg font-semibold sm:text-xl"
+                />
+              </div>
+              <CopyButton
+                text={`${formatResultNumber(converted, decimalPlaces, scientificNotation)} ${toUnit.id}`}
+                compact
+                label="Copiar conversión"
               />
             </div>
           )}

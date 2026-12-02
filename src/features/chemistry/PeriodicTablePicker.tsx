@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Search, Delete, Check, Grid3X3, LayoutGrid } from 'lucide-react';
+import { X, Search, Delete, Check, Grid3X3, LayoutGrid, Filter, ChevronDown } from 'lucide-react';
 import {
   ELEMENTS_118,
   CATEGORY_LABELS,
@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { KatexMath } from '@/components/ui/katex-math';
+import { ActionMenu, ActionMenuItem } from '@/components/ui/disclosure';
 import { cn } from '@/lib/utils';
 
 const ALL_CATEGORIES: ElementCategory[] = [
@@ -153,15 +154,15 @@ export function PeriodicTablePicker({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            {/* View Mode Toggle: Grouped by Classification vs Classic 18-col Table */}
-            <div className="inline-flex rounded-lg border border-border bg-card p-0.5 text-[11px]">
+            {/* View Mode Toggle: Apple Segmented Control (matching PeriodicTable) */}
+            <div className="inline-flex rounded-[10px] bg-muted/85 p-0.5 text-[11px] dark:bg-[#141416]">
               <button
                 type="button"
                 onClick={() => setViewMode('grouped')}
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium transition-colors cursor-pointer',
+                  'inline-flex items-center gap-1 rounded-[8px] px-2.5 py-1.5 font-medium transition-colors cursor-pointer',
                   viewMode === 'grouped'
-                    ? 'bg-accent text-accent-foreground'
+                    ? 'bg-card text-foreground shadow-[var(--apple-shadow-card)] dark:bg-[#3a3a3c]'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
@@ -172,9 +173,9 @@ export function PeriodicTablePicker({
                 type="button"
                 onClick={() => setViewMode('table')}
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium transition-colors cursor-pointer',
+                  'inline-flex items-center gap-1 rounded-[8px] px-2.5 py-1.5 font-medium transition-colors cursor-pointer',
                   viewMode === 'table'
-                    ? 'bg-accent text-accent-foreground'
+                    ? 'bg-card text-foreground shadow-[var(--apple-shadow-card)] dark:bg-[#3a3a3c]'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
@@ -183,17 +184,33 @@ export function PeriodicTablePicker({
               </button>
             </div>
 
-            <label className="hidden items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-foreground sm:inline-flex cursor-pointer">
-              <input
-                type="checkbox"
-                checked={instantInsert}
-                onChange={(e) => setInstantInsert(e.target.checked)}
-                className="h-3.5 w-3.5 accent-primary"
-              />
-              Clic inserta directo
-            </label>
+            {/* Apple iOS Switch (works on both mobile and desktop) */}
+            <div className="inline-flex items-center gap-2 rounded-[10px] border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-foreground">
+              <span className="hidden sm:inline">Auto-insertar</span>
+              <span className="sm:hidden">Auto</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={instantInsert}
+                aria-label="Insertar elemento con un clic"
+                onClick={() => setInstantInsert((v) => !v)}
+                className={cn(
+                  'relative inline-flex h-[20px] w-[34px] shrink-0 items-center rounded-full transition-colors cursor-pointer',
+                  instantInsert
+                    ? 'bg-[#34c759] dark:bg-[#30d158]'
+                    : 'bg-[#d1d1d6] dark:bg-[#3a3a3c]'
+                )}
+              >
+                <span
+                  className={cn(
+                    'pointer-events-none inline-block h-[16px] w-[16px] rounded-full bg-white shadow-xs transition-transform',
+                    instantInsert ? 'translate-x-[16px]' : 'translate-x-[2px]'
+                  )}
+                />
+              </button>
+            </div>
 
-            <Button size="sm" onClick={onClose} className="h-8 px-3">
+            <Button size="sm" onClick={onClose} className="h-9 px-3">
               <Check className="h-3.5 w-3.5" />
               Listo
             </Button>
@@ -212,7 +229,7 @@ export function PeriodicTablePicker({
         {/* Live Formula Strip + Quick Subscripts + Active Element Info */}
         <div className="grid gap-2.5 border-b border-border bg-background/70 px-3 py-2.5 sm:px-4 sm:py-3 lg:grid-cols-12">
           <div className="flex flex-col gap-2 lg:col-span-7">
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-primary/25 bg-card px-3 py-2">
+            <div className="flex items-center justify-between gap-2 rounded-[12px] border border-border bg-card px-3 py-2">
               <div className="min-w-0 flex-1 overflow-x-auto">
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                   {mode === 'reaction' ? 'Reacción actual' : 'Fórmula actual'}
@@ -233,13 +250,13 @@ export function PeriodicTablePicker({
                 onClick={onBackspace}
                 title="Quitar último elemento"
                 aria-label="Quitar último elemento"
-                className="h-8 w-8 shrink-0"
+                className="h-9 w-9 shrink-0"
               >
-                <Delete className="h-4 w-4 text-rose-500" />
+                <Delete className="h-4 w-4 text-[#ff3b30] dark:text-[#ff453a]" />
               </Button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1.5">
               {[
                 ...QUICK_SUBS,
                 ...(mode === 'reaction' ? REACTION_EXTRAS : []),
@@ -249,7 +266,7 @@ export function PeriodicTablePicker({
                   type="button"
                   title={b.label}
                   onClick={() => onAppendLatex(b.chunk)}
-                  className="flex h-7 min-w-8 items-center justify-center rounded-lg border border-border bg-card px-2 text-xs text-foreground transition-colors hover:border-primary/50 hover:bg-accent cursor-pointer"
+                  className="flex h-9 min-w-9 items-center justify-center rounded-[10px] border border-border bg-card px-2.5 text-xs text-foreground transition-colors hover:bg-muted active:scale-95 cursor-pointer"
                 >
                   <KatexMath
                     tex={b.tex.startsWith('_') ? `\\mathrm{X}${b.tex}` : b.tex}
@@ -268,7 +285,7 @@ export function PeriodicTablePicker({
                   CATEGORY_STYLES[hovered.category]
                 )}
               >
-                <span className="text-[9px] leading-none opacity-80">
+                <span className="text-[10px] leading-none opacity-80">
                   {hovered.z}
                 </span>
                 <span className="text-base font-bold leading-tight">
@@ -299,7 +316,7 @@ export function PeriodicTablePicker({
           </div>
         </div>
 
-        {/* Search + Wrapping Classification Pills + Content */}
+        {/* Search + Mobile Compact Picker / Desktop Chips + Content */}
         <div className="flex-1 space-y-3 overflow-y-auto p-3 sm:p-4">
           <div className="space-y-2.5">
             <div className="relative">
@@ -314,6 +331,7 @@ export function PeriodicTablePicker({
                 <button
                   type="button"
                   onClick={() => setQuery('')}
+                  aria-label="Limpiar búsqueda"
                   className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -321,8 +339,58 @@ export function PeriodicTablePicker({
               )}
             </div>
 
-            {/* Clean wrapping classification chips (no clipping!) */}
-            <div className="flex flex-wrap items-center gap-1.5">
+            {/* Mobile Compact Family Picker (matching PeriodicTable) */}
+            <div className="md:hidden">
+              <ActionMenu
+                align="left"
+                widthClass="w-60"
+                className="w-full"
+                triggerLabel="Filtrar por familia química"
+                trigger={
+                  <span className="flex h-9 w-full items-center justify-between gap-2 rounded-[10px] border border-border bg-card px-3 text-xs font-medium text-foreground">
+                    <span className="flex items-center gap-1.5 truncate">
+                      <Filter className="h-3.5 w-3.5 shrink-0 text-primary" />
+                      <span>
+                        Familia:{' '}
+                        <strong className="font-semibold">
+                          {activeCategory === 'all'
+                            ? 'Todos (118)'
+                            : CATEGORY_LABELS[activeCategory]}
+                        </strong>
+                      </span>
+                    </span>
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                  </span>
+                }
+              >
+                {(close) => (
+                  <div className="max-h-64 space-y-0.5 overflow-y-auto">
+                    <ActionMenuItem
+                      label="Todos (118)"
+                      active={activeCategory === 'all'}
+                      onClick={() => {
+                        setActiveCategory('all');
+                        close();
+                      }}
+                    />
+                    {ALL_CATEGORIES.map((cat) => (
+                      <ActionMenuItem
+                        key={cat}
+                        label={CATEGORY_LABELS[cat]}
+                        active={activeCategory === cat}
+                        onClick={() => {
+                          setActiveCategory(cat);
+                          close();
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+              </ActionMenu>
+            </div>
+
+            {/* Desktop/Tablet Quick Family Chips */}
+            <div className="hidden flex-wrap items-center gap-1.5 md:flex">
               <button
                 type="button"
                 onClick={() => setActiveCategory('all')}
@@ -470,7 +538,7 @@ export function PeriodicTablePicker({
                         isFiltering && !isMatch && 'opacity-20'
                       )}
                     >
-                      <span className="font-mono text-[8px] leading-none opacity-75">
+                      <span className="font-mono text-[9px] leading-none opacity-80">
                         {el.z}
                       </span>
                       <span className="text-xs font-bold leading-tight">

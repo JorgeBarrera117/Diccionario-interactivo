@@ -116,13 +116,13 @@ export function SidebarRail() {
           type="button"
           onClick={() => setCommandOpen(true)}
           title="Paleta de comandos (Ctrl+K)"
-          className="flex h-9 w-full items-center justify-center rounded-xl border border-border bg-card text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground xl:h-10 xl:justify-between xl:px-3 cursor-pointer"
+          className="flex h-9 w-full items-center justify-center rounded-[10px] border border-border bg-card text-xs text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground xl:h-10 xl:justify-between xl:px-3 cursor-pointer"
         >
           <span className="flex items-center gap-2">
             <Search className="h-4 w-4 xl:h-3.5 xl:w-3.5" />
             <span className="hidden xl:inline">Buscar o comando...</span>
           </span>
-          <kbd className="hidden rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] xl:inline">
+          <kbd className="hidden rounded-[6px] border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] xl:inline">
             Ctrl K
           </kbd>
         </button>
@@ -173,7 +173,7 @@ export function SidebarRail() {
         })}
       </nav>
 
-      {/* Bottom Utility Footer: Historial · Ajustes · Tema */}
+      {/* Bottom Utility Footer: Historial · Tema · Ajustes (recency slot) */}
       <div className="border-t border-border p-2.5 xl:p-3">
         <div className="flex flex-col items-center gap-1.5 xl:flex-row">
           <button
@@ -194,17 +194,6 @@ export function SidebarRail() {
           <Button
             variant="outline"
             size="icon"
-            onClick={() => setSettingsOpen(true)}
-            className="w-full xl:w-9"
-            aria-label="Abrir Ajustes (Ctrl+,)"
-            title="Ajustes (Ctrl+,)"
-          >
-            <Settings className="h-4 w-4" />
-          </Button>
-
-          <Button
-            variant="outline"
-            size="icon"
             onClick={toggleTheme}
             className="w-full xl:w-9"
             aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
@@ -215,6 +204,17 @@ export function SidebarRail() {
             ) : (
               <Moon className="h-4 w-4 text-slate-700" />
             )}
+          </Button>
+
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setSettingsOpen(true)}
+            className="w-full xl:w-9"
+            aria-label="Abrir Ajustes (Ctrl+,)"
+            title="Ajustes (Ctrl+,)"
+          >
+            <Settings className="h-4 w-4" />
           </Button>
         </div>
       </div>

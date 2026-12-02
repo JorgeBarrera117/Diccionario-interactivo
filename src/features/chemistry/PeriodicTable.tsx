@@ -216,7 +216,7 @@ export function PeriodicTable({ onInsertElement }: PeriodicTableProps) {
         </Card>
 
         {/* Selected Element Inspector */}
-        <Card className="border-primary/25">
+        <Card>
           <CardContent className="flex h-full flex-col justify-between gap-3 p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">

@@ -277,18 +277,18 @@ export function MathFormulaInput({
 
       {/* Photomath-style Visual Button Palette */}
       {keypadOpen && (
-        <div className="space-y-2.5 rounded-2xl border border-border bg-muted/35 p-3">
-          {/* Toolbar header: category switch + cursor/edit controls */}
+        <div className="space-y-2.5 rounded-[14px] border border-border bg-muted/45 p-3">
+          {/* Toolbar header: Apple Segmented Control + cursor/edit controls */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             {!isChem ? (
-              <div className="no-scrollbar inline-flex max-w-full overflow-x-auto rounded-lg border border-border bg-card p-0.5 text-[11px]">
+              <div className="no-scrollbar inline-flex max-w-full overflow-x-auto rounded-[10px] bg-muted/90 p-0.5 text-[11px] dark:bg-[#141416]">
                 <button
                   type="button"
                   onClick={() => setPadTab('main')}
                   className={cn(
-                    'shrink-0 rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer',
+                    'shrink-0 rounded-[8px] px-2.5 py-1.5 font-medium transition-colors cursor-pointer',
                     padTab === 'main'
-                      ? 'bg-accent text-accent-foreground'
+                      ? 'bg-card text-foreground shadow-[var(--apple-shadow-card)] dark:bg-[#3a3a3c]'
                       : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
@@ -298,9 +298,9 @@ export function MathFormulaInput({
                   type="button"
                   onClick={() => setPadTab('funcs')}
                   className={cn(
-                    'shrink-0 rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer',
+                    'shrink-0 rounded-[8px] px-2.5 py-1.5 font-medium transition-colors cursor-pointer',
                     padTab === 'funcs'
-                      ? 'bg-accent text-accent-foreground'
+                      ? 'bg-card text-foreground shadow-[var(--apple-shadow-card)] dark:bg-[#3a3a3c]'
                       : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
@@ -310,9 +310,9 @@ export function MathFormulaInput({
                   type="button"
                   onClick={() => setPadTab('num')}
                   className={cn(
-                    'shrink-0 rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer',
+                    'shrink-0 rounded-[8px] px-2.5 py-1.5 font-medium transition-colors cursor-pointer',
                     padTab === 'num'
-                      ? 'bg-accent text-accent-foreground'
+                      ? 'bg-card text-foreground shadow-[var(--apple-shadow-card)] dark:bg-[#3a3a3c]'
                       : 'text-muted-foreground hover:text-foreground'
                   )}
                 >

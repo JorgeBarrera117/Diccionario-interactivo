@@ -65,7 +65,7 @@ export function ScientificMiniBar({
             title={k.title ?? k.id}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => onInsert(k.insert)}
-            className="inline-flex h-8 items-center justify-center rounded-lg border border-border bg-card px-2.5 text-xs text-foreground transition-colors hover:border-primary/50 hover:bg-accent hover:text-accent-foreground active:scale-95 cursor-pointer"
+            className="inline-flex h-9 items-center justify-center rounded-[10px] border border-border bg-card px-2.5 text-xs text-foreground transition-colors hover:bg-muted active:scale-95 cursor-pointer"
           >
             <KatexMath tex={k.tex} />
           </button>
@@ -81,10 +81,10 @@ export function ScientificMiniBar({
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          'inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-all active:scale-[0.98] cursor-pointer',
+          'inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-3 text-xs font-medium transition-colors active:scale-[0.98] cursor-pointer',
           open
-            ? 'border-primary/40 bg-accent text-primary'
-            : 'border-border bg-muted/40 text-muted-foreground hover:border-primary/30 hover:text-foreground'
+            ? 'border-primary bg-primary text-primary-foreground'
+            : 'border-border bg-card text-muted-foreground hover:bg-muted/70 hover:text-foreground'
         )}
       >
         <Keyboard className="h-3.5 w-3.5" />
@@ -98,7 +98,7 @@ export function ScientificMiniBar({
       </button>
 
       {open && (
-        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-muted/30 p-2.5">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-[12px] border border-border bg-muted/45 p-2.5">
           {keys.map((k) => (
             <button
               key={k.id}
@@ -107,7 +107,7 @@ export function ScientificMiniBar({
               title={k.title ?? k.id}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => onInsert(k.insert)}
-              className="inline-flex h-9 items-center justify-center rounded-xl border border-border bg-card px-2.5 text-xs text-foreground transition-colors hover:border-primary/50 hover:bg-accent hover:text-accent-foreground active:scale-95 cursor-pointer"
+              className="inline-flex h-9 items-center justify-center rounded-[10px] border border-border bg-card px-2.5 text-xs text-foreground transition-colors hover:bg-muted active:scale-95 cursor-pointer"
             >
               <KatexMath tex={k.tex} />
             </button>

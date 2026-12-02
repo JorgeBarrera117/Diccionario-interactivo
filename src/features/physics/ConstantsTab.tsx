@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Search, Copy } from 'lucide-react';
+import { Search, Copy, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { KatexMath } from '@/components/ui/katex-math';
 
 const CONSTANTS = [
@@ -36,35 +37,55 @@ export function ConstantsTab() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar constante (ej: Planck, Avogadro, c, G)..."
-          className="pl-9"
+          className="pl-9 pr-9"
         />
+        {query && (
+          <button
+            type="button"
+            onClick={() => setQuery('')}
+            aria-label="Limpiar búsqueda"
+            className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((c) => (
-          <Card key={c.name} className="min-w-0 transition-colors hover:border-primary/40">
-            <CardContent className="flex h-full flex-col justify-between gap-2.5 p-4">
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-xs font-semibold text-foreground">{c.name}</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void navigator.clipboard.writeText(c.copy);
-                    toast.success(`Valor copiado: ${c.copy}`);
-                  }}
-                  title="Copiar valor numérico"
-                  className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-primary cursor-pointer"
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                </button>
-              </div>
-              <div className="overflow-x-auto rounded-lg bg-muted/40 px-3 py-2 text-center text-primary">
-                <KatexMath tex={c.tex} />
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      {filtered.length === 0 ? (
+        <Card>
+          <CardContent className="py-12 text-center text-sm text-muted-foreground">
+            No se encontraron constantes que coincidan con “{query}”.
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((c) => (
+            <Card key={c.name} className="min-w-0 transition-colors hover:border-foreground/20">
+              <CardContent className="flex h-full flex-col justify-between gap-2.5 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-foreground">{c.name}</span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => {
+                      void navigator.clipboard.writeText(c.copy);
+                      toast.success(`Valor copiado: ${c.copy}`);
+                    }}
+                    aria-label={`Copiar valor numérico de ${c.name}`}
+                    title="Copiar valor numérico"
+                    className="shrink-0"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+                <div className="overflow-x-auto rounded-[10px] border border-border bg-muted/45 px-3 py-2 text-center text-foreground">
+                  <KatexMath tex={c.tex} />
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

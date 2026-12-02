@@ -1,9 +1,11 @@
 import { useState, useMemo } from 'react';
-import { BarChart3, Lightbulb, ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { BarChart3, Lightbulb, ChevronDown, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { formatResultNumber, parseNumericOrMath } from '@/lib/mathFormat';
 import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { CopyButton } from '@/components/ui/copy-button';
 import { KatexMath } from '@/components/ui/katex-math';
 import {
   ScientificMiniBar,
@@ -123,33 +125,57 @@ export function StatsTab() {
               Datos numéricos {stats ? `(n = ${stats.n})` : ''}
             </label>
 
-            <ActionMenu
-              align="right"
-              widthClass="w-56"
-              triggerLabel="Conjuntos de datos de ejemplo"
-              trigger={
-                <span className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground cursor-pointer">
-                  <Lightbulb className="h-3.5 w-3.5 text-primary" />
-                  Ejemplos
-                  <ChevronDown className="h-3 w-3" />
-                </span>
-              }
-            >
-              {(close) => (
-                <div className="space-y-0.5">
-                  {DATASETS.map((d) => (
-                    <ActionMenuItem
-                      key={d.label}
-                      label={d.label}
-                      onClick={() => {
-                        setRawData(d.raw);
-                        close();
-                      }}
-                    />
-                  ))}
-                </div>
+            <div className="flex items-center gap-1.5">
+              {rawData.trim() && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setRawData('')}
+                  title="Limpiar datos"
+                  className="gap-1.5 text-xs"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Limpiar
+                </Button>
               )}
-            </ActionMenu>
+
+              <ActionMenu
+                align="right"
+                widthClass="w-56"
+                triggerLabel="Conjuntos de datos de ejemplo"
+                trigger={
+                  <span className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
+                    <Lightbulb className="h-3.5 w-3.5 text-primary" />
+                    Ejemplos
+                    <ChevronDown className="h-3 w-3" />
+                  </span>
+                }
+              >
+                {(close) => (
+                  <div className="space-y-0.5">
+                    {DATASETS.map((d) => (
+                      <ActionMenuItem
+                        key={d.label}
+                        label={d.label}
+                        onClick={() => {
+                          setRawData(d.raw);
+                          close();
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+              </ActionMenu>
+
+              {stats && (
+                <CopyButton
+                  text={`n=${stats.n}, Media=${fmt(stats.mean)}, Mediana=${fmt(stats.median)}, s=${fmt(stats.sampleStd)}`}
+                  compact
+                  label="Copiar resumen estadístico"
+                  toastMessage="Resumen estadístico copiado"
+                />
+              )}
+            </div>
           </div>
 
           <textarea

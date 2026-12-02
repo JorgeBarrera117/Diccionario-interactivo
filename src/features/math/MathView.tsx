@@ -92,7 +92,7 @@ export function MathView() {
           widthClass="w-72"
           triggerLabel="Guía rápida del modo actual"
           trigger={
-            <span className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground cursor-pointer">
+            <span className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
               <HelpCircle className="h-3.5 w-3.5 text-primary" />
               <span className="hidden sm:inline">Guía</span>
             </span>

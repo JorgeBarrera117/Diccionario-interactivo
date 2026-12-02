@@ -4,7 +4,7 @@ import {
   ArrowLeftRight,
   Copy,
   Check,
-  Star,
+  Heart,
   Volume2,
   X,
   Languages,
@@ -38,8 +38,12 @@ const QUICK_PAIRS: Array<{ src: LanguageCode; tgt: LanguageCode; label: string }
 ];
 
 export function TranslateView() {
-  const [sourceLang, setSourceLang] = useState<LanguageCode>('en');
-  const [targetLang, setTargetLang] = useState<LanguageCode>('es');
+  const sourceLang = useAppStore((s) => s.translateSourceLang);
+  const targetLang = useAppStore((s) => s.translateTargetLang);
+  const setTranslatePair = useAppStore((s) => s.setTranslatePair);
+  const setSourceLang = (next: LanguageCode) => setTranslatePair(next, targetLang);
+  const setTargetLang = (next: LanguageCode) => setTranslatePair(sourceLang, next);
+
   const [sourceText, setSourceText] = useState('');
   const [translatedText, setTranslatedText] = useState('');
   const [loading, setLoading] = useState(false);
@@ -69,13 +73,13 @@ export function TranslateView() {
 
   useEffect(() => {
     if (requestedTranslation?.text) {
-      setSourceLang(requestedTranslation.sourceLang);
-      setTargetLang(requestedTranslation.sourceLang === 'es' ? 'en' : 'es');
+      const nextTarget = requestedTranslation.sourceLang === 'es' ? 'en' : 'es';
+      setTranslatePair(requestedTranslation.sourceLang, nextTarget);
       setSourceText(requestedTranslation.text);
       setSavedOpen(false);
       clearRequestedTranslation();
     }
-  }, [requestedTranslation, clearRequestedTranslation]);
+  }, [requestedTranslation, clearRequestedTranslation, setTranslatePair]);
 
   const wordCount = sourceText.trim()
     ? sourceText.trim().split(/\s+/).length
@@ -117,8 +121,7 @@ export function TranslateView() {
   const handleSwap = () => {
     const nextSrc = targetLang;
     const nextTgt = sourceLang;
-    setSourceLang(nextSrc);
-    setTargetLang(nextTgt);
+    setTranslatePair(nextSrc, nextTgt);
     if (translatedText && !error) {
       setSourceText(translatedText);
     }
@@ -168,7 +171,7 @@ export function TranslateView() {
             </Button>
             <div className="min-w-0">
               <h2 className="flex items-center gap-2 text-base font-semibold text-foreground sm:text-lg">
-                <Star className="h-4 w-4 shrink-0 fill-amber-400 text-amber-500" />
+                <Heart className="h-4 w-4 shrink-0 fill-rose-500 text-rose-500" />
                 Traducciones favoritas
               </h2>
               <p className="text-xs text-muted-foreground">
@@ -184,17 +187,17 @@ export function TranslateView() {
         {savedTranslations.length === 0 ? (
           <Card>
             <CardContent className="py-16 text-center">
-              <Star className="mx-auto mb-3 h-8 w-8 text-muted-foreground/40" />
+              <Heart className="mx-auto mb-3 h-8 w-8 text-muted-foreground/40" />
               <p className="text-sm font-medium text-foreground">
                 Aún no tienes traducciones favoritas
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Pulsa la estrella en cualquier traducción para guardarla y consultarla aquí incluso sin internet.
+                Pulsa el corazón en cualquier traducción para guardarla y consultarla aquí incluso sin internet.
               </p>
               <Button
                 variant="outline"
                 size="sm"
-                className="mt-4 rounded-xl"
+                className="mt-4"
                 onClick={() => setSavedOpen(false)}
               >
                 Ir al Traductor
@@ -209,7 +212,7 @@ export function TranslateView() {
                 value={savedFilter}
                 onChange={(e) => setSavedFilter(e.target.value)}
                 placeholder="Buscar en tus traducciones guardadas..."
-                className="h-11 rounded-2xl pl-10 pr-9"
+                className="h-11 pl-10 pr-9"
               />
               {savedFilter && (
                 <button
@@ -238,7 +241,7 @@ export function TranslateView() {
                   return (
                     <Card
                       key={item.id}
-                      className="flex flex-col justify-between transition-colors hover:border-primary/40"
+                      className="flex flex-col justify-between transition-colors hover:border-foreground/20"
                     >
                       <CardContent className="flex h-full flex-col justify-between gap-3.5 p-4 sm:p-5">
                         <div className="min-w-0 flex-1 space-y-2">
@@ -249,8 +252,7 @@ export function TranslateView() {
                             <button
                               type="button"
                               onClick={() => {
-                                setSourceLang(item.sourceLang);
-                                setTargetLang(item.targetLang);
+                                setTranslatePair(item.sourceLang, item.targetLang);
                                 setSourceText(item.sourceText);
                                 setSavedOpen(false);
                               }}
@@ -357,7 +359,7 @@ export function TranslateView() {
           widthClass="w-56"
           triggerLabel="Pares frecuentes de idiomas"
           trigger={
-            <span className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground cursor-pointer">
+            <span className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
               <Languages className="h-3.5 w-3.5 text-primary" />
               Pares frecuentes
               <ChevronDown className="h-3 w-3" />
@@ -374,8 +376,7 @@ export function TranslateView() {
                     label={pair.label}
                     active={active}
                     onClick={() => {
-                      setSourceLang(pair.src);
-                      setTargetLang(pair.tgt);
+                      setTranslatePair(pair.src, pair.tgt);
                       close();
                     }}
                   />
@@ -389,13 +390,13 @@ export function TranslateView() {
           variant="outline"
           size="sm"
           onClick={() => setSavedOpen(true)}
-          className="h-8 gap-1.5 rounded-xl text-xs"
+          className="h-9 gap-1.5 text-xs"
         >
-          <Star
+          <Heart
             className={cn(
               'h-3.5 w-3.5',
               savedTranslations.length > 0
-                ? 'fill-amber-400 text-amber-500'
+                ? 'fill-rose-500 text-rose-500'
                 : 'text-primary'
             )}
           />
@@ -409,8 +410,8 @@ export function TranslateView() {
       </div>
 
       {/* Hero Two-Pane Translator */}
-      <Card className="shadow-2xs">
-        <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-border bg-muted/40 px-3 py-2.5 sm:px-4 sm:py-3">
+      <Card>
+        <div className="flex items-center justify-between gap-2 rounded-t-[16px] border-b border-border bg-muted/40 px-3 py-2.5 sm:px-4 sm:py-3">
           {(() => {
             const srcObj = LANGUAGES.find((l) => l.code === sourceLang) ?? LANGUAGES[0];
             const tgtObj = LANGUAGES.find((l) => l.code === targetLang) ?? LANGUAGES[1];
@@ -422,7 +423,7 @@ export function TranslateView() {
                   className="min-w-0 flex-1 sm:flex-none sm:w-44"
                   triggerLabel="Idioma de origen"
                   trigger={
-                    <span className="flex h-9 w-full items-center justify-between gap-1.5 rounded-xl border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 sm:h-10 sm:px-3 sm:text-sm">
+                    <span className="flex h-9 w-full items-center justify-between gap-1.5 rounded-[10px] border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/70 sm:h-10 sm:px-3 sm:text-sm">
                       <span className="truncate">
                         <span className="font-mono text-[11px] font-semibold text-primary">
                           {srcObj.short}
@@ -453,7 +454,7 @@ export function TranslateView() {
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-9 w-9 shrink-0 rounded-xl sm:h-10 sm:w-10"
+                  className="h-9 w-9 shrink-0 sm:h-10 sm:w-10"
                   onClick={handleSwap}
                   aria-label="Intercambiar idiomas"
                   title="Intercambiar idiomas"
@@ -467,7 +468,7 @@ export function TranslateView() {
                   className="min-w-0 flex-1 sm:flex-none sm:w-44"
                   triggerLabel="Idioma de destino"
                   trigger={
-                    <span className="flex h-9 w-full items-center justify-between gap-1.5 rounded-xl border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 sm:h-10 sm:px-3 sm:text-sm">
+                    <span className="flex h-9 w-full items-center justify-between gap-1.5 rounded-[10px] border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/70 sm:h-10 sm:px-3 sm:text-sm">
                       <span className="truncate">
                         <span className="font-mono text-[11px] font-semibold text-primary">
                           {tgtObj.short}
@@ -502,6 +503,11 @@ export function TranslateView() {
         <div className="grid divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
           {/* Source Typing Area */}
           <div className="flex min-h-44 flex-col p-4 sm:min-h-60 sm:p-5 lg:min-h-72">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Texto origen
+              </span>
+            </div>
             <textarea
               value={sourceText}
               onChange={(e) => setSourceText(e.target.value.slice(0, 5000))}
@@ -556,7 +562,12 @@ export function TranslateView() {
           </div>
 
           {/* Target Output Area */}
-          <div className="flex min-h-44 flex-col bg-muted/20 p-4 sm:min-h-60 sm:p-5 lg:min-h-72">
+          <div className="flex min-h-44 flex-col bg-muted/30 p-4 sm:min-h-60 sm:p-5 lg:min-h-72">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Traducción
+              </span>
+            </div>
             <div className="flex-1">
               {!sourceText.trim() && (
                 <div className="flex h-full flex-col items-center justify-center py-8 text-center text-muted-foreground">
@@ -615,12 +626,12 @@ export function TranslateView() {
                 size="icon"
                 disabled={!translatedText}
                 onClick={handleToggleSave}
-                title="Guardar traducción"
+                title="Guardar en favoritos"
               >
-                <Star
+                <Heart
                   className={cn(
                     'h-4 w-4',
-                    isCurrentSaved && 'fill-amber-400 text-amber-500'
+                    isCurrentSaved && 'fill-rose-500 text-rose-500'
                   )}
                 />
               </Button>

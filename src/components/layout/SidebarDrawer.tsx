@@ -9,6 +9,7 @@ export function SidebarDrawer() {
   const setOpen = useAppStore((s) => s.setSidebarOpen);
   const history = useAppStore((s) => s.history);
   const clearHistory = useAppStore((s) => s.clearHistory);
+  const restoreHistory = useAppStore((s) => s.restoreHistory);
   const openWordInDictionary = useAppStore((s) => s.openWordInDictionary);
 
   useEffect(() => {
@@ -71,12 +72,18 @@ export function SidebarDrawer() {
               <button
                 type="button"
                 onClick={() => {
+                  const backup = [...history];
                   clearHistory();
-                  toast.info('Historial limpiado');
+                  toast.info('Historial limpiado', {
+                    action: {
+                      label: 'Deshacer',
+                      onClick: () => restoreHistory(backup),
+                    },
+                  });
                 }}
-                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-red-500 cursor-pointer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-[10px] px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-[#ff3b30] dark:hover:text-[#ff453a] cursor-pointer"
               >
-                <Trash2 className="h-3 w-3" />
+                <Trash2 className="h-3.5 w-3.5" />
                 Limpiar
               </button>
             )}
