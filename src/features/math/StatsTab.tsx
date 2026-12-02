@@ -117,25 +117,25 @@ export function StatsTab() {
     formatResultNumber(v, decimalPlaces, scientificNotation);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="mx-auto max-w-3xl space-y-3">
       <Card>
-        <CardContent className="space-y-3 p-4 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <CardContent className="space-y-3 p-3.5 sm:p-5">
+          <div className="flex items-center justify-between gap-1.5">
             <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Datos numéricos {stats ? `(n = ${stats.n})` : ''}
+              Datos {stats ? `(n=${stats.n})` : ''}
             </label>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               {rawData.trim() && (
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setRawData('')}
                   title="Limpiar datos"
-                  className="gap-1.5 text-xs"
+                  className="h-8 gap-1 px-2 text-xs sm:px-2.5"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  Limpiar
+                  <span className="hidden sm:inline">Limpiar</span>
                 </Button>
               )}
 
@@ -144,7 +144,7 @@ export function StatsTab() {
                 widthClass="w-56"
                 triggerLabel="Conjuntos de datos de ejemplo"
                 trigger={
-                  <span className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
+                  <span className="inline-flex h-8 items-center gap-1 rounded-[9px] border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
                     <Lightbulb className="h-3.5 w-3.5 text-primary" />
                     Ejemplos
                     <ChevronDown className="h-3 w-3" />
@@ -171,6 +171,7 @@ export function StatsTab() {
                 <CopyButton
                   text={`n=${stats.n}, Media=${fmt(stats.mean)}, Mediana=${fmt(stats.median)}, s=${fmt(stats.sampleStd)}`}
                   compact
+                  className="h-8 w-8"
                   label="Copiar resumen estadístico"
                   toastMessage="Resumen estadístico copiado"
                 />

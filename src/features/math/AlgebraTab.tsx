@@ -128,17 +128,17 @@ export function AlgebraTab({ onSendToGraph }: AlgebraTabProps) {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="mx-auto max-w-3xl space-y-3">
       <Card>
-        <CardContent className="space-y-4 p-4 sm:p-6">
-          {/* Clean Single-Row Operation Picker + Examples Dropdown (Apple HIG) */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <CardContent className="space-y-3 p-3.5 sm:space-y-4 sm:p-5">
+          {/* Sleek Single-Row Operation Picker + Examples Dropdown */}
+          <div className="flex items-center justify-between gap-1.5">
             <ActionMenu
               align="left"
               widthClass="w-60"
               triggerLabel="Seleccionar operación algebraica"
               trigger={
-                <span className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-border bg-card px-3 text-xs font-semibold text-foreground shadow-[var(--apple-shadow-card)] transition-colors hover:bg-muted/70 cursor-pointer">
+                <span className="inline-flex h-8 items-center gap-1.5 rounded-[9px] border border-border bg-card px-2.5 text-xs font-semibold text-foreground shadow-[var(--apple-shadow-card)] transition-colors hover:bg-muted/70 cursor-pointer">
                   <KatexMath tex={currentMode.badgeTex} className="text-primary" />
                   <span>{currentMode.label}</span>
                   <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
@@ -171,7 +171,7 @@ export function AlgebraTab({ onSendToGraph }: AlgebraTabProps) {
               widthClass="w-68"
               triggerLabel="Ejercicios de ejemplo"
               trigger={
-                <span className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
+                <span className="inline-flex h-8 items-center gap-1 rounded-[9px] border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
                   <Lightbulb className="h-3.5 w-3.5 text-primary" />
                   Ejemplos
                   <ChevronDown className="h-3 w-3" />

@@ -81,10 +81,10 @@ export function ScientificMiniBar({
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          'inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-3 text-xs font-medium transition-colors active:scale-[0.98] cursor-pointer',
+          'inline-flex h-8 items-center gap-1.5 rounded-[9px] border px-2.5 text-[11px] font-medium transition-colors active:scale-[0.98] cursor-pointer',
           open
             ? 'border-primary bg-primary text-primary-foreground'
-            : 'border-border bg-card text-muted-foreground hover:bg-muted/70 hover:text-foreground'
+            : 'border-border bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground'
         )}
       >
         <Keyboard className="h-3.5 w-3.5" />

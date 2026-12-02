@@ -134,7 +134,7 @@ export function App() {
         <Navbar />
         <OfflineBanner />
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-3 pt-4 pb-24 sm:px-5 sm:pt-6 md:pb-10 lg:px-8 2xl:max-w-7xl">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-3 pt-2.5 pb-20 sm:px-5 sm:pt-5 md:pb-10 lg:px-8 2xl:max-w-7xl">
           <Suspense fallback={<SectionFallback />}>
             {activeSection === 'dictionary' && <DictionaryView />}
             {activeSection === 'translate' && <TranslateView />}

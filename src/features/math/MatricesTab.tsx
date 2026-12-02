@@ -172,21 +172,21 @@ export function MatricesTab() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="mx-auto max-w-3xl space-y-3">
       <Card>
-        <CardContent className="space-y-4 p-4 sm:p-6">
+        <CardContent className="space-y-3.5 p-3.5 sm:p-5">
           {/* Compact Dimension + Operation Selector */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex rounded-xl border border-border bg-muted/60 p-1">
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="inline-flex rounded-[9px] border border-border bg-muted/60 p-0.5">
               {([2, 3] as const).map((dim) => (
                 <button
                   key={dim}
                   type="button"
                   onClick={() => changeSize(dim)}
                   className={cn(
-                    'rounded-lg px-3 py-1 text-xs font-semibold transition-all cursor-pointer',
+                    'rounded-[7px] px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer',
                     size === dim
-                      ? 'bg-card text-foreground shadow-2xs ring-1 ring-border'
+                      ? 'bg-card text-foreground shadow-[var(--apple-shadow-card)] ring-1 ring-border/60'
                       : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
@@ -195,7 +195,7 @@ export function MatricesTab() {
               ))}
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               <Button
                 variant="outline"
                 size="sm"
@@ -205,7 +205,7 @@ export function MatricesTab() {
                   setMatB(idGrid);
                 }}
                 title="Restablecer a matriz identidad"
-                className="gap-1.5"
+                className="h-8 gap-1 px-2 text-xs sm:px-2.5"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Identidad</span>
@@ -216,7 +216,7 @@ export function MatricesTab() {
                 widthClass="w-56"
                 triggerLabel="Seleccionar operación matricial"
                 trigger={
-                  <span className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-border bg-card px-3 text-xs font-semibold text-foreground shadow-[var(--apple-shadow-card)] transition-colors hover:bg-muted/70 cursor-pointer">
+                  <span className="inline-flex h-8 items-center gap-1.5 rounded-[9px] border border-border bg-card px-2.5 text-xs font-semibold text-foreground shadow-[var(--apple-shadow-card)] transition-colors hover:bg-muted/70 cursor-pointer">
                     <KatexMath tex={activeOp.tex} className="text-primary" />
                     <span>{activeOp.label}</span>
                     <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />

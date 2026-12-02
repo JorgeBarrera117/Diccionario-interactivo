@@ -139,21 +139,21 @@ export function CalculatorTab() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <Card>
-        <CardContent className="space-y-4 p-4 sm:p-6">
-          {/* Compact Top Action Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
+        <CardContent className="space-y-3 p-3.5 sm:space-y-4 sm:p-5">
+          {/* Sleek Single-Row Secondary Controls */}
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() =>
                   updateSettings({ angleUnit: angleUnit === 'rad' ? 'deg' : 'rad' })
                 }
                 title="Pulsa para alternar entre Radianes y Grados"
-                className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 font-mono text-xs font-semibold uppercase tracking-wider text-foreground transition-colors hover:bg-muted/70 active:scale-[0.98] cursor-pointer"
+                className="inline-flex h-8 items-center gap-1 rounded-[9px] border border-border bg-card px-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-foreground transition-colors hover:bg-muted/70 active:scale-[0.98] sm:px-2.5 cursor-pointer"
               >
-                <Compass className="h-3.5 w-3.5 text-primary" />
-                <span>{angleUnit === 'deg' ? 'DEG (°)' : 'RAD'}</span>
-                <span className="text-muted-foreground">· {decimalPlaces} dec.</span>
+                <Compass className="h-3 w-3 text-primary" />
+                <span>{angleUnit === 'deg' ? 'DEG' : 'RAD'}</span>
+                <span className="hidden text-muted-foreground sm:inline">· {decimalPlaces}d</span>
               </button>
 
               {lastNumeric !== null && (
@@ -164,23 +164,23 @@ export function CalculatorTab() {
                     setLatex((prev) => `${prev}${formatResultNumber(lastNumeric, decimalPlaces, false)}`)
                   }
                   title={`Insertar último resultado (${lastNumeric})`}
-                  className="font-mono text-xs"
+                  className="h-8 gap-1 px-2 font-mono text-[11px]"
                 >
-                  <CornerDownLeft className="h-3.5 w-3.5 text-primary" />
+                  <CornerDownLeft className="h-3 w-3 text-primary" />
                   Ans
                 </Button>
               )}
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               <ActionMenu
                 align="right"
                 widthClass="w-68"
                 triggerLabel="Ejemplos de calculadora"
                 trigger={
-                  <span className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
+                  <span className="inline-flex h-8 items-center gap-1 rounded-[9px] border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
                     <Lightbulb className="h-3.5 w-3.5 text-primary" />
-                    Ejemplos
+                    <span className="hidden sm:inline">Ejemplos</span>
                     <ChevronDown className="h-3 w-3" />
                   </span>
                 }
@@ -207,12 +207,13 @@ export function CalculatorTab() {
                 variant="outline"
                 size="sm"
                 onClick={() => setHistoryOpen(true)}
-                className="gap-1.5"
+                className="h-8 gap-1 px-2 text-xs sm:px-2.5"
+                title="Historial de cálculos"
               >
                 <Clock className="h-3.5 w-3.5 text-primary" />
-                Historial
+                <span className="hidden sm:inline">Historial</span>
                 {history.length > 0 && (
-                  <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">
+                  <Badge variant="secondary" className="h-4 px-1 text-[10px]">
                     {history.length}
                   </Badge>
                 )}
@@ -223,8 +224,8 @@ export function CalculatorTab() {
                 widthClass="w-56"
                 triggerLabel="Opciones de cálculo"
                 trigger={
-                  <Button variant="outline" size="icon" title="Opciones">
-                    <MoreVertical className="h-4 w-4" />
+                  <Button variant="outline" size="icon" className="h-8 w-8" title="Opciones">
+                    <MoreVertical className="h-3.5 w-3.5" />
                   </Button>
                 }
               >

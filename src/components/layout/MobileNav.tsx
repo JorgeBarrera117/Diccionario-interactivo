@@ -11,7 +11,7 @@ export function MobileNav() {
       aria-label="Navegación móvil"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <div className="mx-auto grid max-w-lg grid-cols-5 px-1 py-1.5">
+      <div className="mx-auto grid max-w-lg grid-cols-5 px-1 py-1">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = activeSection === item.id;
@@ -21,7 +21,7 @@ export function MobileNav() {
               type="button"
               onClick={() => setActiveSection(item.id)}
               className={cn(
-                'flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[10px] font-medium transition-colors cursor-pointer',
+                'flex flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[10px] font-medium transition-colors cursor-pointer',
                 active
                   ? 'text-primary'
                   : 'text-muted-foreground hover:text-foreground'

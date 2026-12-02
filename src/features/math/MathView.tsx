@@ -62,26 +62,34 @@ export function MathView() {
   const activeDef = SUBTABS.find((t) => t.id === subTab) ?? SUBTABS[0];
 
   return (
-    <div className="animate-section-in space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="no-scrollbar scroll-fade-x flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border bg-muted/60 p-1">
+    <div className="animate-section-in space-y-3 sm:space-y-4">
+      <div className="flex items-center justify-between gap-1.5">
+        <div className="no-scrollbar scroll-fade-x flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto rounded-[11px] border border-border bg-muted/70 p-0.5 sm:flex-none sm:gap-1">
           {SUBTABS.map((t) => {
             const Icon = t.icon;
             const active = subTab === t.id;
+            const shortMap: Record<MathSubTab, string> = {
+              calc: 'Calc',
+              algebra: 'Álgebra',
+              graph: 'Gráfica',
+              matrices: 'Matrices',
+              stats: 'Estad.',
+            };
             return (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setSubTab(t.id)}
                 className={cn(
-                  'inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all cursor-pointer',
+                  'inline-flex shrink-0 items-center gap-1 rounded-[8px] px-2.5 py-1.5 text-xs font-medium transition-all sm:gap-1.5 sm:px-3 cursor-pointer',
                   active
-                    ? 'bg-card text-foreground shadow-2xs ring-1 ring-border'
+                    ? 'bg-card text-foreground shadow-[var(--apple-shadow-card)] ring-1 ring-border/60'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
-                <Icon className={cn('h-3.5 w-3.5', active && 'text-primary')} />
-                {t.label}
+                <Icon className={cn('h-3.5 w-3.5 shrink-0', active && 'text-primary')} />
+                <span className="sm:hidden">{shortMap[t.id]}</span>
+                <span className="hidden sm:inline">{t.label}</span>
               </button>
             );
           })}
@@ -92,7 +100,7 @@ export function MathView() {
           widthClass="w-72"
           triggerLabel="Guía rápida del modo actual"
           trigger={
-            <span className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
+            <span className="inline-flex h-8 shrink-0 items-center gap-1 rounded-[9px] border border-border bg-card px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground sm:px-2.5 cursor-pointer">
               <HelpCircle className="h-3.5 w-3.5 text-primary" />
               <span className="hidden sm:inline">Guía</span>
             </span>

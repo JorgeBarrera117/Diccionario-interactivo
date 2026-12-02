@@ -230,14 +230,14 @@ export function PhysicsView() {
   };
 
   return (
-    <div className="animate-section-in space-y-5">
-      {/* Sub-navigation */}
-      <div className="no-scrollbar scroll-fade-x inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border bg-muted/60 p-1">
+    <div className="animate-section-in space-y-3 sm:space-y-4">
+      {/* Compact Sub-navigation (all 3 fit cleanly on 360px with zero clipping) */}
+      <div className="grid w-full grid-cols-3 gap-0.5 rounded-[11px] border border-border bg-muted/70 p-0.5 sm:inline-flex sm:w-auto sm:gap-1">
         {(
           [
-            { id: 'formulas', label: 'Fórmulas y Despejes', icon: Atom },
-            { id: 'units', label: 'Conversor de Unidades', icon: ArrowLeftRight },
-            { id: 'constants', label: 'Constantes Universales', icon: BookMarked },
+            { id: 'formulas', short: 'Fórmulas', label: 'Fórmulas y Despejes', icon: Atom },
+            { id: 'units', short: 'Unidades', label: 'Conversor de Unidades', icon: ArrowLeftRight },
+            { id: 'constants', short: 'Constantes', label: 'Constantes Universales', icon: BookMarked },
           ] as const
         ).map((t) => {
           const Icon = t.icon;
@@ -248,14 +248,15 @@ export function PhysicsView() {
               type="button"
               onClick={() => setSubTab(t.id)}
               className={cn(
-                'inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all cursor-pointer',
+                'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] px-2 py-1.5 text-xs font-medium transition-all sm:px-3 cursor-pointer',
                 active
-                  ? 'bg-card text-foreground shadow-2xs ring-1 ring-border'
+                  ? 'bg-card text-foreground shadow-[var(--apple-shadow-card)] ring-1 ring-border/60'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <Icon className={cn('h-3.5 w-3.5', active && 'text-primary')} />
-              {t.label}
+              <Icon className={cn('h-3.5 w-3.5 shrink-0', active && 'text-primary')} />
+              <span className="truncate sm:hidden">{t.short}</span>
+              <span className="hidden sm:inline">{t.label}</span>
             </button>
           );
         })}
@@ -265,31 +266,33 @@ export function PhysicsView() {
       {subTab === 'constants' && <ConstantsTab />}
 
       {subTab === 'formulas' && (
-        <div className="mx-auto max-w-3xl space-y-4">
-          {/* Top Action Bar: Formula Picker Modal + Magic Reader Modal */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="mx-auto max-w-3xl space-y-3">
+          {/* Compact Single-Row Secondary Controls (never wraps to 2 rows) */}
+          <div className="flex items-center justify-between gap-1.5">
             <Button
               variant="outline"
               size="sm"
               onClick={() => setCatalogOpen(true)}
-              className="h-9 gap-2 text-xs font-semibold text-foreground"
+              className="h-8 gap-1.5 px-2.5 text-xs font-medium text-foreground"
             >
-              <LayoutGrid className="h-3.5 w-3.5 text-primary" />
-              <span>Cambiar fórmula</span>
-              <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
+              <LayoutGrid className="h-3.5 w-3.5 shrink-0 text-primary" />
+              <span className="sm:hidden">Fórmulas</span>
+              <span className="hidden sm:inline">Cambiar fórmula</span>
+              <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">
                 {PHYSICS_FORMULAS.length}
               </Badge>
             </Button>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setMagicOpen(true)}
-                className="h-9 gap-1.5 text-xs font-semibold text-foreground"
+                className="h-8 gap-1.5 px-2.5 text-xs font-medium text-foreground"
               >
-                <Sparkles className="h-3.5 w-3.5 text-primary" />
-                Lector de problemas
+                <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
+                <span className="sm:hidden">Lector</span>
+                <span className="hidden sm:inline">Lector de problemas</span>
               </Button>
 
               <ActionMenu
@@ -297,8 +300,8 @@ export function PhysicsView() {
                 widthClass="w-72"
                 triggerLabel="Explicación de la fórmula actual"
                 trigger={
-                  <Button variant="outline" size="icon" className="h-9 w-9 rounded-xl" title="¿Qué calcula esta fórmula?">
-                    <Info className="h-4 w-4 text-primary" />
+                  <Button variant="outline" size="icon" className="h-8 w-8" title="¿Qué calcula esta fórmula?">
+                    <Info className="h-3.5 w-3.5 text-primary" />
                   </Button>
                 }
               >
@@ -321,22 +324,27 @@ export function PhysicsView() {
             </div>
           </div>
 
-          {/* Primary Typing Stage: Active Formula Solver */}
+          {/* Primary Interactive Stage: Active Formula Solver (Hero!) */}
           <Card>
-            <CardContent className="space-y-5 p-4 sm:p-6">
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-muted/35 px-4 py-3.5 text-center">
-                <div className="mb-1 flex flex-wrap items-center justify-center gap-2">
-                  <Badge variant="secondary" className="text-[10px]">
+            <CardContent className="space-y-3.5 p-3.5 sm:space-y-4 sm:p-5">
+              <button
+                type="button"
+                onClick={() => setCatalogOpen(true)}
+                title="Pulsa para cambiar de fórmula"
+                className="flex w-full flex-col items-center justify-center rounded-[12px] border border-border bg-muted/40 px-3 py-2.5 text-center transition-colors hover:bg-muted/70 cursor-pointer"
+              >
+                <div className="mb-0.5 flex flex-wrap items-center justify-center gap-1.5">
+                  <Badge variant="secondary" className="h-4.5 px-1.5 text-[10px]">
                     {formula.category}
                   </Badge>
                   <span className="text-xs font-semibold text-foreground">
                     {formula.name}
                   </span>
                 </div>
-                <KatexMath tex={formula.formulaTex} display className="text-xl" />
-              </div>
+                <KatexMath tex={formula.formulaTex} display className="text-lg sm:text-xl" />
+              </button>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
                 {(() => {
                   const emptyKeys = formula.vars
                     .filter((item) => !values[item.key]?.trim())
@@ -346,18 +354,18 @@ export function PhysicsView() {
                   return formula.vars.map((v) => {
                     const isTarget = detectedTarget === v.key;
                     return (
-                      <div key={v.key} className="space-y-1.5">
-                        <label className="flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
-                          <span className="flex min-w-0 items-center gap-1.5">
+                      <div key={v.key} className="min-w-0 space-y-1">
+                        <label className="flex items-center justify-between gap-1 text-[11px] font-medium text-muted-foreground sm:text-xs">
+                          <span className="flex min-w-0 items-center gap-1">
                             <span className="truncate">{v.label}</span>
                             <span className="shrink-0 text-foreground">
                               <KatexMath tex={`(${varSymbolTex(v.key)})`} />
                             </span>
                           </span>
-                          <span className="flex shrink-0 items-center gap-1.5">
+                          <span className="flex shrink-0 items-center gap-1">
                             {isTarget && (
-                              <span className="rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
-                                Incógnita
+                              <span className="rounded bg-primary/15 px-1 py-0.5 text-[9px] font-semibold text-primary">
+                                ?
                               </span>
                             )}
                             {v.unit && (
@@ -380,13 +388,13 @@ export function PhysicsView() {
                           }
                           placeholder={
                             isTarget
-                              ? 'Se despejará automáticamente'
+                              ? 'Incógnita'
                               : v.defaultVal !== undefined
-                                ? `Por defecto: ${v.defaultVal}`
-                                : 'Ej: 12.5, 1/2, 3*10^8'
+                                ? `Def: ${v.defaultVal}`
+                                : 'Ej: 12.5, 1/2'
                           }
                           className={cn(
-                            'h-11 font-mono text-sm',
+                            'h-10 font-mono text-sm sm:h-11',
                             isTarget
                               ? 'border-dashed border-primary/60 bg-primary/[0.05] placeholder:text-primary/70'
                               : activeVarKey === v.key
@@ -401,7 +409,7 @@ export function PhysicsView() {
               </div>
 
               <ScientificMiniBar
-                label={`Símbolos en ${formula.vars.some((v) => v.key === activeVarKey) ? activeVarKey : formula.vars[0].key}`}
+                label={`Símbolos (${formula.vars.some((v) => v.key === activeVarKey) ? activeVarKey : formula.vars[0].key})`}
                 keys={SCIENTIFIC_NUM_KEYS}
                 onInsert={(snippet) => {
                   const targetKey = formula.vars.some((v) => v.key === activeVarKey)
@@ -414,9 +422,9 @@ export function PhysicsView() {
                 }}
               />
 
-              <div className="flex flex-wrap gap-2">
+              <div className="flex gap-1.5 sm:gap-2">
                 <Button
-                  className="h-11 flex-1"
+                  className="h-11 flex-1 font-semibold"
                   onClick={() => solveWith(formula, values)}
                 >
                   <Calculator className="h-4 w-4" />
@@ -424,11 +432,11 @@ export function PhysicsView() {
                 </Button>
                 <Button
                   variant="outline"
-                  className="h-11 gap-1.5"
+                  className="h-11 gap-1.5 px-3"
                   onClick={() => {
                     const sampleVals: Record<string, string> = {};
                     formula.vars.forEach((v, idx) => {
-                      if (idx === 0) return; // Leave first var as unknown
+                      if (idx === 0) return;
                       sampleVals[v.key] = String(
                         v.defaultVal !== undefined ? v.defaultVal : (idx * 3 + 2)
                       );
@@ -439,11 +447,12 @@ export function PhysicsView() {
                   title="Rellenar datos de ejemplo y resolver"
                 >
                   <Lightbulb className="h-4 w-4 text-primary" />
-                  <span className="hidden sm:inline">Probar ejemplo</span>
+                  <span className="hidden sm:inline">Ejemplo</span>
                 </Button>
                 <Button
                   variant="outline"
-                  className="h-11"
+                  size="icon"
+                  className="h-11 w-11 shrink-0"
                   onClick={() => {
                     setValues({});
                     setSolution(null);

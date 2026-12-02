@@ -236,44 +236,44 @@ export function Navbar() {
   const CurrentIcon = current.icon;
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-2 border-b border-border bg-background px-3 sm:px-5 lg:h-16 lg:px-8">
+    <header className="sticky top-0 z-20 flex h-12 items-center justify-between gap-2 border-b border-border bg-background px-3 sm:px-5 md:h-14 lg:px-8">
       {/* Left: Mobile brand / Tablet+ section header */}
       <div className="flex min-w-0 items-center gap-2">
         <button
           type="button"
           onClick={() => setActiveSection('dictionary')}
-          className="flex shrink-0 items-center gap-2 md:hidden cursor-pointer"
+          className="flex shrink-0 items-center gap-1.5 md:hidden cursor-pointer"
         >
-          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="SolverX" className="h-7 w-7 shrink-0 rounded-lg" />
-          <span className="text-base font-bold tracking-tight text-foreground">
+          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="SolverX" className="h-6 w-6 shrink-0 rounded-md" />
+          <span className="text-[15px] font-bold tracking-tight text-foreground">
             Solver<span className="text-primary">X</span>
           </span>
         </button>
 
-        <div className="hidden min-w-0 items-center gap-3 md:flex">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-primary">
+        <div className="hidden min-w-0 items-center gap-2.5 md:flex">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] border border-border bg-card text-primary">
             <CurrentIcon className="h-4 w-4" />
           </div>
           <div className="min-w-0">
-            <h1 className="truncate text-sm font-semibold text-foreground sm:text-base">
+            <h1 className="truncate text-sm font-semibold text-foreground sm:text-[15px]">
               {current.label}
             </h1>
-            <p className="hidden truncate text-xs text-muted-foreground lg:block">
+            <p className="hidden truncate text-[11px] text-muted-foreground lg:block">
               {current.subtitle}
             </p>
           </div>
         </div>
       </div>
 
-      {/* Right: Clean Mobile Utilities (generous 36px+ touch targets) */}
-      <div className="flex shrink-0 items-center gap-1.5">
+      {/* Right: Sleek Compact Mobile Utilities (borderless Apple toolbar icons) */}
+      <div className="flex shrink-0 items-center gap-0.5">
         <Button
-          variant="outline"
+          variant="ghost"
           size="icon"
           onClick={() => setSidebarOpen(true)}
           aria-label="Historial reciente"
           title="Historial reciente"
-          className="relative md:hidden"
+          className="relative h-8 w-8 md:hidden"
         >
           <History className="h-4 w-4" />
           {historyCount > 0 && (
@@ -282,34 +282,34 @@ export function Navbar() {
         </Button>
 
         <Button
-          variant="outline"
+          variant="ghost"
           size="icon"
           onClick={() => setCommandOpen(true)}
           aria-label="Abrir paleta de comandos (Ctrl+K)"
           title="Paleta de comandos (Ctrl+K)"
-          className="md:hidden"
+          className="h-8 w-8 md:hidden"
         >
           <Search className="h-4 w-4" />
         </Button>
 
         <Button
-          variant="outline"
+          variant="ghost"
           size="icon"
           onClick={() => setSettingsOpen(true)}
           aria-label="Abrir Ajustes"
           title="Ajustes"
-          className="md:hidden"
+          className="h-8 w-8 md:hidden"
         >
           <Settings className="h-4 w-4" />
         </Button>
 
         <Button
-          variant="outline"
+          variant="ghost"
           size="icon"
           onClick={toggleTheme}
           aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
           title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
-          className="md:hidden"
+          className="h-8 w-8 md:hidden"
         >
           {theme === 'dark' ? (
             <Sun className="h-4 w-4 text-amber-400" />

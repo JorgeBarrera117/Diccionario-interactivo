@@ -274,7 +274,7 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
 
   return (
     <Card className="mx-auto max-w-5xl">
-      <CardContent className="space-y-3.5 p-4 sm:p-5">
+      <CardContent className="space-y-3 p-3.5 sm:p-5">
         {/* Primary Typing Stage */}
         <MathFormulaInput
           value={latexInput}
@@ -290,7 +290,7 @@ export function GrapherTab({ initialExpr }: GrapherTabProps) {
             widthClass="w-64"
             triggerLabel="Ejemplos de gráficas"
             trigger={
-              <span className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
+              <span className="inline-flex h-8 items-center gap-1 rounded-[9px] border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
                 <Lightbulb className="h-3.5 w-3.5 text-primary" />
                 Ejemplos
                 <ChevronDown className="h-3 w-3" />

@@ -248,14 +248,14 @@ export function ChemistryView() {
   }, [gasP, gasV, gasN, gasT, decimalPlaces, scientificNotation]);
 
   return (
-    <div className="animate-section-in space-y-5">
-      <div className="no-scrollbar scroll-fade-x inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border bg-muted/60 p-1">
+    <div className="animate-section-in space-y-3 sm:space-y-4">
+      <div className="no-scrollbar scroll-fade-x flex max-w-full items-center gap-0.5 overflow-x-auto rounded-[11px] border border-border bg-muted/70 p-0.5 sm:inline-flex sm:gap-1">
         {(
           [
-            { id: 'tools', label: 'Masa Molar y Gases', icon: FlaskConical },
-            { id: 'balancer', label: 'Balanceador', icon: Scale },
-            { id: 'solutions', label: 'Disoluciones y pH', icon: Beaker },
-            { id: 'periodic', label: 'Tabla Periódica (118)', icon: Grid3X3 },
+            { id: 'tools', short: 'Masa', label: 'Masa Molar y Gases', icon: FlaskConical },
+            { id: 'balancer', short: 'Balancear', label: 'Balanceador', icon: Scale },
+            { id: 'solutions', short: 'pH / Sol.', label: 'Disoluciones y pH', icon: Beaker },
+            { id: 'periodic', short: 'Tabla', label: 'Tabla Periódica (118)', icon: Grid3X3 },
           ] as const
         ).map((t) => {
           const Icon = t.icon;
@@ -266,14 +266,15 @@ export function ChemistryView() {
               type="button"
               onClick={() => setChemTab(t.id)}
               className={cn(
-                'inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all cursor-pointer',
+                'inline-flex shrink-0 items-center gap-1 rounded-[8px] px-2.5 py-1.5 text-xs font-medium transition-all sm:gap-1.5 sm:px-3 cursor-pointer',
                 active
-                  ? 'bg-card text-foreground shadow-2xs ring-1 ring-border'
+                  ? 'bg-card text-foreground shadow-[var(--apple-shadow-card)] ring-1 ring-border/60'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <Icon className={cn('h-3.5 w-3.5', active && 'text-primary')} />
-              {t.label}
+              <Icon className={cn('h-3.5 w-3.5 shrink-0', active && 'text-primary')} />
+              <span className="sm:hidden">{t.short}</span>
+              <span className="hidden sm:inline">{t.label}</span>
             </button>
           );
         })}
@@ -291,25 +292,26 @@ export function ChemistryView() {
       )}
 
       {chemTab === 'tools' && (
-        <div className="mx-auto max-w-3xl space-y-4">
+        <div className="mx-auto max-w-3xl space-y-3">
           {/* Hero Typing Card: Molar Mass */}
           <Card>
-            <CardContent className="space-y-4 p-4 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                  <FlaskConical className="h-4 w-4 text-primary" />
+            <CardContent className="space-y-3 p-3.5 sm:space-y-4 sm:p-5">
+              <div className="flex items-center justify-between gap-1.5">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground sm:text-sm">
+                  <FlaskConical className="h-3.5 w-3.5 text-primary sm:h-4 sm:w-4" />
                   Masa Molar
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1">
                   <ActionMenu
                     align="right"
                     widthClass="w-56"
                     triggerLabel="Compuestos de ejemplo"
                     trigger={
-                      <span className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
+                      <span className="inline-flex h-8 items-center gap-1 rounded-[9px] border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
                         <Lightbulb className="h-3.5 w-3.5 text-primary" />
-                        Compuestos
+                        <span className="hidden sm:inline">Compuestos</span>
+                        <span className="sm:hidden">Ejemplos</span>
                         <ChevronDown className="h-3 w-3" />
                       </span>
                     }
@@ -335,10 +337,11 @@ export function ChemistryView() {
                     variant="outline"
                     size="sm"
                     onClick={() => setPickerOpen(true)}
-                    className="h-9 gap-1.5 text-xs text-foreground"
+                    className="h-8 gap-1 px-2.5 text-xs text-foreground"
                   >
                     <Grid3X3 className="h-3.5 w-3.5 text-primary" />
-                    Tabla Periódica
+                    <span className="sm:hidden">Tabla</span>
+                    <span className="hidden sm:inline">Tabla Periódica</span>
                   </Button>
                 </div>
               </div>

@@ -254,21 +254,21 @@ export function BalancerTab() {
       );
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="mx-auto max-w-3xl space-y-3">
       <Card>
-        <CardContent className="space-y-4 p-4 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <CardContent className="space-y-3 p-3.5 sm:space-y-4 sm:p-5">
+          <div className="flex items-center justify-between gap-1.5">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Ecuación química
+              Reacción
             </span>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               <ActionMenu
                 align="right"
                 widthClass="w-72"
                 triggerLabel="Reacciones de ejemplo"
                 trigger={
-                  <span className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
+                  <span className="inline-flex h-8 items-center gap-1 rounded-[9px] border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
                     <Lightbulb className="h-3.5 w-3.5 text-primary" />
                     Ejemplos
                     <ChevronDown className="h-3 w-3" />
@@ -297,10 +297,11 @@ export function BalancerTab() {
                 variant="outline"
                 size="sm"
                 onClick={() => setPickerOpen(true)}
-                className="h-9 gap-1.5 text-xs text-foreground"
+                className="h-8 gap-1 px-2.5 text-xs text-foreground"
               >
                 <Grid3X3 className="h-3.5 w-3.5 text-primary" />
-                Tabla Periódica
+                <span className="sm:hidden">Tabla</span>
+                <span className="hidden sm:inline">Tabla Periódica</span>
               </Button>
             </div>
           </div>

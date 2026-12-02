@@ -1297,17 +1297,17 @@ export function DictionaryView() {
         </form>
 
         {/* Compact Progressive-Disclosure Action Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center justify-between gap-1.5">
+          <div className="flex min-w-0 items-center gap-1.5">
             {showWordOfDay && (
               <button
                 type="button"
                 onClick={() => setWodOpen(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-medium text-foreground shadow-[var(--apple-shadow-card)] transition-colors active:scale-[0.98] hover:bg-muted/70 cursor-pointer"
+                className="inline-flex h-8 max-w-[165px] items-center gap-1.5 rounded-[9px] border border-border bg-card px-2.5 text-xs font-medium text-foreground shadow-[var(--apple-shadow-card)] transition-colors active:scale-[0.98] hover:bg-muted/70 sm:max-w-none cursor-pointer"
               >
                 <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
                 <span className="hidden text-muted-foreground sm:inline">Palabra del día:</span>
-                <span className="font-serif font-semibold text-foreground">{dailyWord}</span>
+                <span className="truncate font-serif font-semibold text-foreground">{dailyWord}</span>
               </button>
             )}
 
@@ -1316,9 +1316,10 @@ export function DictionaryView() {
               widthClass="w-56"
               triggerLabel="Palabras sugeridas"
               trigger={
-                <span className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
+                <span className="inline-flex h-8 items-center gap-1 rounded-[9px] border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
                   <Lightbulb className="h-3.5 w-3.5 text-primary" />
-                  Sugerencias ({currentLangObj.short})
+                  <span className="hidden sm:inline">Sugerencias ({currentLangObj.short})</span>
+                  <span className="sm:hidden">{currentLangObj.short}</span>
                 </span>
               }
             >
@@ -1353,7 +1354,7 @@ export function DictionaryView() {
               setSelectedFavWord(null);
               setFavOpen(true);
             }}
-            className="gap-1.5"
+            className="h-8 shrink-0 gap-1 px-2.5 text-xs"
           >
             <Heart
               className={cn(
@@ -1363,7 +1364,7 @@ export function DictionaryView() {
             />
             Favoritos
             {favorites.length > 0 && (
-              <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">
+              <Badge variant="secondary" className="h-4 px-1 text-[10px]">
                 {favorites.length}
               </Badge>
             )}

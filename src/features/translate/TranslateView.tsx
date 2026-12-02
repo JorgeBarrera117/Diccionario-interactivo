@@ -397,17 +397,18 @@ export function TranslateView() {
   }
 
   return (
-    <div className="animate-section-in mx-auto max-w-5xl space-y-4">
+    <div className="animate-section-in mx-auto max-w-5xl space-y-3">
       {/* Compact Top Utility Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-1.5">
         <ActionMenu
           align="left"
           widthClass="w-56"
           triggerLabel="Pares frecuentes de idiomas"
           trigger={
-            <span className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
+            <span className="inline-flex h-8 items-center gap-1 rounded-[9px] border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer">
               <Languages className="h-3.5 w-3.5 text-primary" />
-              Pares frecuentes
+              <span className="sm:hidden">Pares</span>
+              <span className="hidden sm:inline">Pares frecuentes</span>
               <ChevronDown className="h-3 w-3" />
             </span>
           }
@@ -436,7 +437,7 @@ export function TranslateView() {
           variant="outline"
           size="sm"
           onClick={() => setSavedOpen(true)}
-          className="h-9 gap-1.5 text-xs"
+          className="h-8 gap-1 px-2.5 text-xs"
         >
           <Heart
             className={cn(
@@ -448,7 +449,7 @@ export function TranslateView() {
           />
           Favoritos
           {savedTranslations.length > 0 && (
-            <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">
+            <Badge variant="secondary" className="h-4 px-1 text-[10px]">
               {savedTranslations.length}
             </Badge>
           )}
@@ -457,7 +458,7 @@ export function TranslateView() {
 
       {/* Hero Two-Pane Translator */}
       <Card>
-        <div className="flex items-center justify-between gap-2 rounded-t-[16px] border-b border-border bg-muted/40 px-3 py-2.5 sm:px-4 sm:py-3">
+        <div className="flex items-center justify-between gap-1.5 rounded-t-[16px] border-b border-border bg-muted/40 px-2.5 py-2 sm:px-4 sm:py-2.5">
           {(() => {
             const srcObj = LANGUAGES.find((l) => l.code === sourceLang) ?? LANGUAGES[0];
             const tgtObj = LANGUAGES.find((l) => l.code === targetLang) ?? LANGUAGES[1];
