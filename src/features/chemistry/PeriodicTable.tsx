@@ -1,6 +1,12 @@
 import { useState, useMemo } from 'react';
-import { Search, Plus, X, Grid3X3, LayoutGrid, ChevronDown, Filter } from 'lucide-react';
-import { toast } from 'sonner';
+import {
+  Search,
+  X,
+  Grid3X3,
+  LayoutGrid,
+  ChevronDown,
+  Filter,
+} from 'lucide-react';
 import {
   ELEMENTS_118,
   CATEGORY_LABELS,
@@ -8,10 +14,9 @@ import {
   type ChemicalElement,
   type ElementCategory,
 } from './elements118';
+import { ElementDetailModal } from './ElementDetailModal';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { KatexMath } from '@/components/ui/katex-math';
 import { ActionMenu, ActionMenuItem } from '@/components/ui/disclosure';
 import { cn } from '@/lib/utils';
 
@@ -38,7 +43,7 @@ export function PeriodicTable({ onInsertElement }: PeriodicTableProps) {
   const [viewMode, setViewMode] = useState<'grouped' | 'table'>(() =>
     typeof window !== 'undefined' && window.innerWidth < 768 ? 'grouped' : 'table'
   );
-  const [selected, setSelected] = useState<ChemicalElement>(ELEMENTS_118[5]); // Carbono
+  const [modalElement, setModalElement] = useState<ChemicalElement | null>(null);
 
   const filteredElements = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -49,6 +54,7 @@ export function PeriodicTable({ onInsertElement }: PeriodicTableProps) {
       return (
         el.symbol.toLowerCase().includes(q) ||
         el.name.toLowerCase().includes(q) ||
+        CATEGORY_LABELS[el.category].toLowerCase().includes(q) ||
         String(el.z) === q
       );
     });
@@ -74,243 +80,202 @@ export function PeriodicTable({ onInsertElement }: PeriodicTableProps) {
   const isFiltering = query.trim().length > 0 || activeCategory !== 'all';
 
   return (
-    <div className="space-y-4">
-      {/* Search + Filters + Selected Element Detail */}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardContent className="space-y-3 p-4">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <div className="relative flex-1">
-                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Buscar por nombre, símbolo o número atómico (ej: Oro, Au, 79)..."
-                  className="pl-9 pr-9"
-                />
-                {query && (
-                  <button
-                    type="button"
-                    onClick={() => setQuery('')}
-                    aria-label="Limpiar búsqueda"
-                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground cursor-pointer"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                )}
+    <div className="space-y-3">
+      {/* Compact Full-Width Search + View Switcher + Family Filter */}
+      <Card>
+        <CardContent className="space-y-2.5 p-3 sm:p-3.5">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Buscar por nombre, símbolo, familia o Z (ej: Hierro, Fe, 26)..."
+                className="h-9 pl-9 pr-9 text-sm"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  aria-label="Limpiar búsqueda"
+                  className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between gap-2 sm:justify-end">
+              {/* Mobile Compact Family Picker inline with view switcher */}
+              <div className="flex-1 md:hidden">
+                <ActionMenu
+                  align="left"
+                  widthClass="w-56"
+                  className="w-full"
+                  triggerLabel="Filtrar por familia química"
+                  trigger={
+                    <span className="flex h-8 w-full items-center justify-between gap-1.5 rounded-[9px] border border-border bg-card px-2.5 text-xs font-medium text-foreground">
+                      <span className="flex items-center gap-1.5 truncate">
+                        <Filter className="h-3.5 w-3.5 shrink-0 text-primary" />
+                        <span className="truncate">
+                          {activeCategory === 'all'
+                            ? 'Todas las familias'
+                            : CATEGORY_LABELS[activeCategory]}
+                        </span>
+                      </span>
+                      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                    </span>
+                  }
+                >
+                  {(close) => (
+                    <div className="max-h-64 space-y-0.5 overflow-y-auto">
+                      <ActionMenuItem
+                        label="Todos (118)"
+                        active={activeCategory === 'all'}
+                        onClick={() => {
+                          setActiveCategory('all');
+                          close();
+                        }}
+                      />
+                      {ALL_CATEGORIES.map((cat) => (
+                        <ActionMenuItem
+                          key={cat}
+                          label={CATEGORY_LABELS[cat]}
+                          active={activeCategory === cat}
+                          onClick={() => {
+                            setActiveCategory(cat);
+                            close();
+                          }}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </ActionMenu>
               </div>
 
-              <div className="inline-flex shrink-0 self-start rounded-lg border border-border bg-muted/50 p-0.5 text-xs sm:self-auto">
+              {/* Apple Segmented Control: View Mode */}
+              <div className="inline-flex shrink-0 rounded-[9px] bg-muted/85 p-0.5 text-xs dark:bg-[#141416]">
                 <button
                   type="button"
                   onClick={() => setViewMode('grouped')}
                   className={cn(
-                    'inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 font-medium transition-colors cursor-pointer',
+                    'inline-flex items-center gap-1 rounded-[7px] px-2.5 py-1 font-medium transition-colors cursor-pointer',
                     viewMode === 'grouped'
-                      ? 'bg-card text-foreground shadow-2xs ring-1 ring-border'
+                      ? 'bg-card text-foreground shadow-2xs dark:bg-[#3a3a3c]'
                       : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
                   <LayoutGrid className="h-3.5 w-3.5" />
-                  Clasificación
+                  <span>Lista</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setViewMode('table')}
                   className={cn(
-                    'inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 font-medium transition-colors cursor-pointer',
+                    'inline-flex items-center gap-1 rounded-[7px] px-2.5 py-1 font-medium transition-colors cursor-pointer',
                     viewMode === 'table'
-                      ? 'bg-card text-foreground shadow-2xs ring-1 ring-border'
+                      ? 'bg-card text-foreground shadow-2xs dark:bg-[#3a3a3c]'
                       : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
                   <Grid3X3 className="h-3.5 w-3.5" />
-                  Tabla 18 col.
+                  <span>18 col.</span>
                 </button>
               </div>
             </div>
+          </div>
 
-            {/* Mobile Compact Family Picker (saves ~130px vertical space on small screens) */}
-            <div className="md:hidden">
-              <ActionMenu
-                align="left"
-                widthClass="w-60"
-                className="w-full"
-                triggerLabel="Filtrar por familia química"
-                trigger={
-                  <span className="flex h-9 w-full items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 text-xs font-medium text-foreground">
-                    <span className="flex items-center gap-1.5 truncate">
-                      <Filter className="h-3.5 w-3.5 shrink-0 text-primary" />
-                      <span>
-                        Familia:{' '}
-                        <strong className="font-semibold">
-                          {activeCategory === 'all'
-                            ? 'Todos (118)'
-                            : CATEGORY_LABELS[activeCategory]}
-                        </strong>
-                      </span>
-                    </span>
-                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                  </span>
-                }
-              >
-                {(close) => (
-                  <div className="max-h-64 space-y-0.5 overflow-y-auto">
-                    <ActionMenuItem
-                      label="Todos (118)"
-                      active={activeCategory === 'all'}
-                      onClick={() => {
-                        setActiveCategory('all');
-                        close();
-                      }}
-                    />
-                    {ALL_CATEGORIES.map((cat) => (
-                      <ActionMenuItem
-                        key={cat}
-                        label={CATEGORY_LABELS[cat]}
-                        active={activeCategory === cat}
-                        onClick={() => {
-                          setActiveCategory(cat);
-                          close();
-                        }}
-                      />
-                    ))}
-                  </div>
-                )}
-              </ActionMenu>
-            </div>
-
-            {/* Desktop/Tablet Quick Family Chips */}
-            <div className="hidden flex-wrap gap-1.5 md:flex">
+          {/* Desktop/Tablet Quick Family Chips */}
+          <div className="hidden flex-wrap items-center gap-1.5 md:flex">
+            <button
+              type="button"
+              onClick={() => setActiveCategory('all')}
+              className={cn(
+                'rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+                activeCategory === 'all'
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border bg-card text-muted-foreground hover:text-foreground'
+              )}
+            >
+              Todos (118)
+            </button>
+            {ALL_CATEGORIES.map((cat) => (
               <button
+                key={cat}
                 type="button"
-                onClick={() => setActiveCategory('all')}
+                onClick={() =>
+                  setActiveCategory((prev) => (prev === cat ? 'all' : cat))
+                }
                 className={cn(
-                  'rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
-                  activeCategory === 'all'
-                    ? 'border-primary bg-primary text-primary-foreground'
+                  'rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-all cursor-pointer',
+                  activeCategory === cat
+                    ? cn(CATEGORY_STYLES[cat], 'ring-1 ring-current')
                     : 'border-border bg-card text-muted-foreground hover:text-foreground'
                 )}
               >
-                Todos (118)
+                {CATEGORY_LABELS[cat]}
               </button>
-              {ALL_CATEGORIES.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() =>
-                    setActiveCategory((prev) => (prev === cat ? 'all' : cat))
-                  }
-                  className={cn(
-                    'rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-all cursor-pointer',
-                    activeCategory === cat
-                      ? cn(CATEGORY_STYLES[cat], 'ring-1 ring-current')
-                      : 'border-border bg-card text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  {CATEGORY_LABELS[cat]}
-                </button>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Selected Element Inspector */}
-        <Card>
-          <CardContent className="flex h-full flex-col justify-between gap-3 p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div
-                  className={cn(
-                    'flex h-14 w-14 flex-col items-center justify-center rounded-xl border font-mono',
-                    CATEGORY_STYLES[selected.category]
-                  )}
-                >
-                  <span className="text-[10px] leading-none opacity-80">
-                    {selected.z}
-                  </span>
-                  <span className="text-xl font-bold leading-tight">
-                    {selected.symbol}
-                  </span>
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-foreground">
-                    {selected.name}
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    {CATEGORY_LABELS[selected.category]} · {selected.phase}
-                  </p>
-                  <p className="mt-0.5 text-xs text-primary">
-                    <KatexMath tex={`Z = ${selected.z},\\; M = ${selected.mass}\\,\\text{g/mol}`} />
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5">
-              <span className="truncate font-mono text-[11px] text-muted-foreground">
-                e⁻: {selected.config}
-              </span>
-              <Button
-                size="sm"
-                onClick={() => {
-                  onInsertElement(selected.symbol);
-                  toast.success(`"${selected.symbol}" añadido a la fórmula`);
-                }}
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Insertar
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+            ))}
+            <span className="ml-auto text-[11px] text-muted-foreground">
+              Selecciona un elemento para ver su ficha completa
+            </span>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Classification View */}
       {viewMode === 'grouped' && (
-        <div className="space-y-4">
-          {groupedByCategory.map((group) => (
-            <Card key={group.category}>
-              <CardContent className="space-y-3 p-4">
-                <span
-                  className={cn(
-                    'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold',
-                    CATEGORY_STYLES[group.category]
-                  )}
-                >
-                  {group.label} ({group.elements.length})
-                </span>
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
-                  {group.elements.map((el) => {
-                    const isSelected = selected.z === el.z;
-                    return (
-                      <button
-                        key={el.z}
-                        type="button"
-                        onClick={() => setSelected(el)}
-                        className={cn(
-                          'flex flex-col items-start justify-between rounded-xl border p-2 text-left transition-all active:scale-95 cursor-pointer',
-                          CATEGORY_STYLES[el.category],
-                          isSelected && 'ring-2 ring-primary'
-                        )}
-                      >
-                        <div className="flex w-full items-baseline justify-between font-mono text-[10px] opacity-75">
-                          <span>{el.z}</span>
-                          <span>{el.mass}</span>
-                        </div>
-                        <div className="text-lg font-bold leading-tight">
-                          {el.symbol}
-                        </div>
-                        <div className="w-full truncate text-[10px] font-medium opacity-90">
-                          {el.name}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+        <div className="space-y-3">
+          {groupedByCategory.length === 0 ? (
+            <Card>
+              <CardContent className="p-6 text-center text-sm text-muted-foreground">
+                No se encontraron elementos para &ldquo;{query}&rdquo;.
               </CardContent>
             </Card>
-          ))}
+          ) : (
+            groupedByCategory.map((group) => (
+              <Card key={group.category}>
+                <CardContent className="space-y-2.5 p-3 sm:p-4">
+                  <span
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold',
+                      CATEGORY_STYLES[group.category]
+                    )}
+                  >
+                    {group.label} ({group.elements.length})
+                  </span>
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
+                    {group.elements.map((el) => {
+                      const isSelected = modalElement?.z === el.z;
+                      return (
+                        <button
+                          key={el.z}
+                          type="button"
+                          onClick={() => setModalElement(el)}
+                          className={cn(
+                            'flex flex-col items-start justify-between rounded-xl border p-2 text-left transition-all hover:brightness-95 active:scale-95 cursor-pointer',
+                            CATEGORY_STYLES[el.category],
+                            isSelected && 'ring-2 ring-primary'
+                          )}
+                        >
+                          <div className="flex w-full items-baseline justify-between font-mono text-[10px] opacity-75">
+                            <span>{el.z}</span>
+                            <span>{el.mass}</span>
+                          </div>
+                          <div className="text-lg font-bold leading-tight">
+                            {el.symbol}
+                          </div>
+                          <div className="w-full truncate text-[10px] font-medium opacity-90">
+                            {el.name}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            ))
+          )}
         </div>
       )}
 
@@ -352,7 +317,7 @@ export function PeriodicTable({ onInsertElement }: PeriodicTableProps) {
               </div>
 
               {ELEMENTS_118.map((el) => {
-                const isSelected = selected.z === el.z;
+                const isSelected = modalElement?.z === el.z;
                 const isMatch = matchedZ.has(el.z);
 
                 return (
@@ -360,16 +325,16 @@ export function PeriodicTable({ onInsertElement }: PeriodicTableProps) {
                     key={el.z}
                     type="button"
                     style={{ gridRow: el.row, gridColumn: el.col }}
-                    onClick={() => setSelected(el)}
-                    title={`${el.z} ${el.name} (${el.mass} g/mol)`}
+                    onClick={() => setModalElement(el)}
+                    title={`${el.z} · ${el.name} (${el.mass} g/mol)`}
                     className={cn(
-                      'flex aspect-square flex-col items-center justify-center rounded-md border p-0.5 text-center transition-all cursor-pointer',
+                      'flex aspect-square flex-col items-center justify-center rounded-md border p-0.5 text-center transition-all hover:z-10 hover:scale-105 cursor-pointer',
                       CATEGORY_STYLES[el.category],
                       isSelected && 'scale-105 ring-2 ring-primary z-10 shadow-sm',
                       isFiltering && !isMatch && 'opacity-20'
                     )}
                   >
-                    <span className="font-mono text-[8px] leading-none opacity-75">
+                    <span className="font-mono text-[9px] leading-none opacity-80">
                       {el.z}
                     </span>
                     <span className="text-xs font-bold leading-tight">
@@ -382,6 +347,14 @@ export function PeriodicTable({ onInsertElement }: PeriodicTableProps) {
           </CardContent>
         </Card>
       )}
+
+      {/* Comprehensive Chemistry Student Detail Modal */}
+      <ElementDetailModal
+        element={modalElement}
+        onClose={() => setModalElement(null)}
+        onSelectZ={(z) => setModalElement(ELEMENTS_118[z - 1] ?? null)}
+        onInsertElement={onInsertElement}
+      />
     </div>
   );
 }
