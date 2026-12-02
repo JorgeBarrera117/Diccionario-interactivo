@@ -41,7 +41,7 @@ function SidebarDrawerContent() {
       <aside
         role="dialog"
         aria-label="Historial de búsquedas"
-        className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col border-r border-border bg-card shadow-[var(--apple-shadow-modal)]"
+        className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col border-r border-border bg-card pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-[var(--apple-shadow-modal)]"
       >
         <div className="flex h-14 items-center justify-between border-b border-border px-4">
           <div className="flex items-center gap-2">

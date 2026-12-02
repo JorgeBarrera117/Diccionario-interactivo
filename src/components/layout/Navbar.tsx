@@ -249,7 +249,8 @@ export function Navbar() {
   const CurrentIcon = current.icon;
 
   return (
-    <header className="sticky top-0 z-30 flex h-12 items-center justify-between gap-2 border-b border-border bg-background px-3 sm:px-5 md:h-14 lg:px-8">
+    <header className="sticky top-0 z-30 border-b border-border bg-background pt-[env(safe-area-inset-top)]">
+      <div className="flex h-12 items-center justify-between gap-2 px-3 sm:px-5 md:h-14 lg:px-8">
       {/* Left: Mobile brand / Tablet+ section header */}
       <div className="flex min-w-0 items-center gap-2">
         <button
@@ -337,6 +338,7 @@ export function Navbar() {
             <Moon className="h-4 w-4 text-slate-700" />
           )}
         </Button>
+      </div>
       </div>
     </header>
   );

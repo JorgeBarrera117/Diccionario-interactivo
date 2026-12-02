@@ -57,11 +57,23 @@ export function App() {
   const updateSettings = useAppStore((s) => s.updateSettings);
 
   useEffect(() => {
+    const isDark = theme === 'dark';
     const root = document.documentElement;
-    root.classList.toggle('dark', theme === 'dark');
+    root.classList.toggle('dark', isDark);
     root.setAttribute('data-accent', accent);
     root.setAttribute('data-font-scale', fontScale);
     root.setAttribute('data-reduce-motion', String(Boolean(reduceMotion)));
+
+    // Sync mobile PWA status bar theme-color & native Android status/nav bar appearance
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', isDark ? '#141416' : '#f5f5f7');
+    }
+    (
+      window as Window & {
+        SolverXNative?: { setTheme?: (dark: boolean) => void };
+      }
+    ).SolverXNative?.setTheme?.(isDark);
   }, [theme, accent, fontScale, reduceMotion]);
 
   useEffect(() => {

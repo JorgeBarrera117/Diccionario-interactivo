@@ -4,6 +4,14 @@ Todos los cambios relevantes de **SolverX** se documentan en este archivo siguie
 
 ---
 
+## [2.1.1] — 2026-12-01
+
+### Corregido
+- **Android 15/16 (edge-to-edge) y barra de notificaciones:** se aplicaron `WindowInsetsCompat` (`systemBars | displayCutout | ime`) en `MainActivity.java` junto con sincronización nativa de color e iconos claros/oscuros de la barra de estado y navegación al cambiar de tema, evitando que el menú superior se solape con el reloj, notch o notificaciones.
+- **PWA móvil (iOS/Android):** añadido `pt-[env(safe-area-inset-top)]` en `Navbar`, encabezado móvil de `SettingsView` y `SidebarDrawer`, más actualización dinámica de `<meta name="theme-color">`.
+
+---
+
 ## [2.1.0] — 2026-12-01
 
 ### Añadido
